@@ -1,0 +1,312 @@
+// Runs inside the T3 Code window. buddy.mjs defines IMAGE, FONT and LOOK (look.css) above this, and the askBuddy() binding.
+function startBuddy() {
+  const PAUSE = 900; // the buddy reads the draft after a stop this long,
+  const STEP = 25; // or after this many more letters without a stop
+  const MIN_DRAFT = 12;
+  const MAX_DRAFT = 700; // longer ones often hold pasted text, which a rewrite would drop
+  const MAX_ASKS = 8; // per draft, so a long message does not burn usage
+  const AWAY = 3 * 60_000; // gone this long, there may be something to help with
+  const NUDGE_GAP = 20 * 60_000;
+  const NAP = 60_000; // nothing happening for this long and he dozes off
+
+  // Half a sentence each. The user finishes it, then the buddy turns it into a proper request.
+  const STARTERS = [
+    ["can't decide", "I can't decide how to do "],
+    ['doing it by hand', "I'm doing this by hand: "],
+    ['looking for something', "I'm looking for "],
+  ];
+
+  document.getElementById('t3-buddy')?.remove();
+  const host = Object.assign(document.createElement('div'), { id: 't3-buddy' });
+  const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = `
+    <style>${LOOK}</style>
+    <div class="stage">
+      <div class="bubble" role="status"></div>
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="box">
+        <button class="buddy" aria-label="Ask your buddy to help with this message">
+          <span class="body"><img class="arm" alt="" src="${IMAGE}"><img class="rest" alt="" src="${IMAGE}"><span class="eye l"><img alt="" src="${IMAGE}"></span><span class="eye r"><img alt="" src="${IMAGE}"></span></span>
+        </button>
+        <span class="z" aria-hidden="true">z</span><span class="z" aria-hidden="true">z</span>
+      </div>
+    </div>`;
+  const stage = root.querySelector('.stage');
+  const bubble = root.querySelector('.bubble');
+  const box = root.querySelector('.box');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // CSS anchoring keeps the buddy on the top edge of the composer as it grows and moves.
+  const pin = document.createElement('style');
+  pin.textContent = `
+    @font-face { font-family: "T3 Buddy"; src: url(${FONT}); font-weight: 300 700; }
+    [data-slot="composer-host"] { anchor-name: --t3-buddy; }
+    #t3-buddy { position: fixed; position-anchor: --t3-buddy; right: calc(anchor(right) + 18px); bottom: anchor(top); z-index: 40; pointer-events: none; }
+    #t3-buddy[hidden] { display: none; }`;
+  host.append(pin);
+  document.body.append(host);
+
+  let draft = '';
+  let changedAt = 0;
+  let asks = 0;
+  let asked = ''; // the last draft the buddy has already read
+  const hushed = new Set(); // threads where the answer was yes or nah: quiet until that draft is sent or cleared
+  let offered = ''; // the suggestion on show
+  let accepted = false; // the answer was yes, but more was typed since, so a new version is on its way
+  let lastId = 0; // the newest read of the draft
+  let waitingFor = 0; // the same, until its answer is in
+  let heard = 0; // answers up to this one are old news
+  let early = false; // the newest read was made in the middle of typing
+  let nudgedAt = -Infinity;
+  let awaySince = Infinity;
+  let place = null; // the thread on screen
+  let settledAt = 0; // T3 Code fills in an old draft just after a thread opens
+  let quietTimer;
+  let helloIn = 6; // checks with an empty composer before saying hello
+  let thread = []; // [id, role, text] of the messages seen in this thread, oldest first
+  let ticks = 0;
+  let awakeAt = Date.now();
+
+  let editorInUse;
+  function findEditor() {
+    const focused = document.activeElement?.closest?.('.composer-tiptap');
+    if (focused) editorInUse = focused;
+    else if (!editorInUse?.isConnected) editorInUse = document.querySelector('.composer-tiptap');
+    return editorInUse;
+  }
+  const read = (editor) => editor.innerText.trim();
+
+  // T3 Code only keeps the messages near the screen on the page, so remember the ones that went by.
+  function remember() {
+    const rows = [...document.querySelectorAll('[data-message-role]')].map((row) => [row.dataset.messageId, row.dataset.messageRole, row.innerText.trim()]);
+    const onPage = ([id]) => rows.some((row) => row[0] === id);
+    const first = thread.findIndex(onPage);
+    thread = first < 0 ? rows : [...thread.slice(0, first), ...rows, ...thread.slice(thread.findLastIndex(onPage) + 1)];
+  }
+
+  // The first message says what it is all about, the last ones where things stand.
+  function conversation() {
+    remember();
+    const clip = (text, max) => (text.length > max ? `${text.slice(0, max / 2)} [...] ${text.slice(-max / 2)}` : text);
+    const picked = thread.length > 12 ? [thread[0], ...thread.slice(-11)] : thread;
+    return picked.map(([, role, text], i) => `${role === 'user' ? 'me' : 'agent'}: ${clip(text, i === picked.length - 1 ? 2000 : 500)}`);
+  }
+
+  function quiet() {
+    offered = '';
+    clearTimeout(quietTimer);
+    stage.className = 'stage';
+    bubble.replaceChildren();
+  }
+
+  function talk(say, prompt, buttons = []) {
+    quiet();
+    if (!buttons.length) quietTimer = setTimeout(quiet, 4000);
+    const line = (className, text) => Object.assign(document.createElement('p'), { className, textContent: text });
+    const row = Object.assign(document.createElement('div'), { className: 'row' });
+    const main = Object.assign(document.createElement('div'), { className: 'line' });
+    row.append(...buttons.map(([label, onclick, className = '']) => Object.assign(document.createElement('button'), { textContent: label, onclick, className })));
+    main.append(line('say', say), ...(buttons.length ? [row] : []));
+    bubble.replaceChildren(...(prompt ? [line('prompt', prompt)] : []), main);
+    bubble.classList.toggle('many', buttons.length > 2);
+    stage.className = 'stage talk';
+  }
+
+  function hearts() {
+    for (let i = 0; i < 3; i++) {
+      const heart = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      heart.setAttribute('class', 'heart');
+      heart.setAttribute('viewBox', '0 0 20 19');
+      heart.innerHTML = '<path d="M10 17C4 13 1.5 9.500 2 6c.5-4 6-5.500 8-1 2.500-4.500 8-2.500 8 1.500 0 4-3.500 7-8 10.500Z"/>';
+      heart.style.cssText = `--x: ${i * 24 - 24}px; --turn: ${i * 16 - 16}deg; --wait: ${[0.12, 0, 0.24][i]}s`;
+      heart.onanimationend = () => heart.remove();
+      stage.append(heart);
+    }
+    box.classList.add('happy');
+    setTimeout(() => box.classList.remove('happy'), 2500);
+  }
+
+  function lookAt(x, y) {
+    const face = box.getBoundingClientRect();
+    const [dx, dy] = [x - face.x - face.width / 2, y - face.y - face.height * 0.7];
+    const far = Math.hypot(dx, dy) || 1;
+    stage.style.setProperty('--x', `${(dx / far) * 1.3}px`);
+    stage.style.setProperty('--y', `${(dy / far) * 1.1}px`);
+  }
+  addEventListener('pointermove', ({ clientX, clientY }) => lookAt(clientX, clientY), { passive: true });
+
+  // He reads along: eyes on the words, and a small nod every now and then.
+  function follow() {
+    awakeAt = Date.now();
+    const caret = getSelection().rangeCount && getSelection().getRangeAt(0).getBoundingClientRect();
+    if (caret?.height) lookAt(caret.right, caret.bottom);
+    if (!calm.matches) root.querySelector('.body').animate([{ translate: '0 0' }, { translate: '0 2.5px' }, { translate: '0 0' }], { duration: 280, easing: 'ease-in-out' });
+  }
+
+  // Real edits, so the composer sees them as typing and one undo brings the old words back.
+  function write(text) {
+    const editor = findEditor();
+    editor.focus();
+    if (!editor.querySelector('[contenteditable=false]')) {
+      document.execCommand('selectAll');
+      document.execCommand('insertText', false, text);
+    } else {
+      // Attached images and files sit inside the text. Remove only the words around them.
+      for (let i = 0; i < 50; i++) {
+        const words = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = words.nextNode()) && (node.parentElement.closest('[contenteditable=false]') || !node.data.trim()));
+        if (!node) break;
+        getSelection().setBaseAndExtent(node, 0, node, node.data.length);
+        document.execCommand('delete');
+      }
+      getSelection().collapse(editor.firstElementChild, 0);
+      document.execCommand('insertText', false, `${text} `);
+    }
+    draft = asked = read(editor);
+  }
+
+  function ask(poked, typing = false) {
+    asks++;
+    asked = draft;
+    if (poked || (waitingFor && pokedId === waitingFor)) pokedId = lastId + 1; // a click still wants its answer
+    waitingFor = ++lastId;
+    early = typing;
+    if (poked || (asks === 1 && !offered)) {
+      quiet();
+      stage.className = 'stage think';
+    }
+    const images = findEditor().closest('[data-chat-composer-form]')?.querySelectorAll('img:not(.ProseMirror-separator)').length ?? 0;
+    askBuddy(JSON.stringify({ id: lastId, draft, typing, images, title: document.title, thread: conversation(), poked }));
+  }
+
+  function take(prompt) {
+    write(prompt);
+    hushed.add(place);
+    talk('yay! undo if you liked yours better');
+    hearts();
+  }
+
+  function yes() {
+    notice();
+    if (!offered) return;
+    if (draft === asked && !waitingFor) return take(offered);
+    // More was typed after this was written. Catch up first, so none of it is lost.
+    accepted = true;
+    if (!waitingFor) return ask(true);
+    quiet();
+    stage.className = 'stage think';
+  }
+
+  function offer(say, prompt) {
+    if (offered) {
+      // Already showing one: change the words and leave the buttons where they are.
+      root.querySelector('.say').textContent = say;
+      root.querySelector('.prompt').textContent = prompt;
+    } else {
+      talk(say, prompt, [
+        ['yes please', yes, 'main'],
+        ['nah', () => { hushed.add(place); quiet(); findEditor()?.focus(); }],
+      ]);
+    }
+    offered = prompt;
+  }
+
+  globalThis.buddyAnswer = ({ id, say, prompt, error }) => {
+    if (!notice() || id <= heard) return; // sent, cleared or in another thread by now
+    heard = id;
+    if (id === waitingFor) waitingFor = 0;
+    if (hushed.has(place) || (waitingFor && (accepted || !prompt))) return; // a newer read is on its way
+    if (draft.length > MAX_DRAFT) {
+      accepted = false; // something long was pasted in: leave it alone
+      return quiet();
+    }
+    if (accepted && draft !== asked) return ask(true);
+    const wanted = accepted;
+    accepted = false;
+    if (prompt) wanted ? take(prompt) : offer(say, prompt);
+    else if (wanted || pokedId === id) talk(error ? "can't think right now. is Claude or Codex signed in?" : "that one's good, send it!");
+    else quiet();
+  };
+
+  function nudge() {
+    nudgedAt = Date.now();
+    helloIn = 0;
+    talk('what are we stuck on?', '', [
+      ...STARTERS.map(([label, text]) => [label, () => { write(text); quiet(); }]),
+      ["nah, I'm good", quiet],
+    ]);
+  }
+
+  let pokedId = 0;
+  root.querySelector('.buddy').onclick = () => {
+    if (waitingFor) return void (pokedId = waitingFor); // already thinking, but now an answer is expected
+    if (!draft) return bubble.childElementCount ? quiet() : nudge();
+    if (draft.length > MAX_DRAFT) return talk('ooh, you said it all. send it!');
+    hushed.delete(place);
+    ask(true);
+  };
+
+  addEventListener('blur', () => { awaySince = Date.now(); });
+  addEventListener('focus', () => {
+    const now = Date.now();
+    if (!draft && !host.hidden && now - awaySince > AWAY && now - nudgedAt > NUDGE_GAP) nudge();
+    awaySince = Infinity;
+  });
+
+  // Catches up with what is in the message box right now. False if there is no message box.
+  function notice() {
+    const editor = findEditor();
+    host.hidden = !editor;
+    if (!editor) {
+      place = null;
+      return false;
+    }
+    const text = read(editor);
+    if (location.hash !== place) {
+      place = location.hash;
+      thread = [];
+      settledAt = Date.now() + 1000;
+    }
+    const settling = Date.now() < settledAt; // an old draft is no reason to speak: wait until there is typing
+    if (settling || (text !== draft && !text)) {
+      if (!settling) hushed.delete(place);
+      waitingFor = asks = 0;
+      heard = lastId;
+      accepted = false;
+      draft = asked = text;
+      quiet();
+    }
+    if (text !== draft) {
+      draft = text;
+      changedAt = Date.now();
+      helloIn = 0;
+      follow();
+      // A suggestion stays up during typing and is kept up to date. Anything else makes way.
+      if (text.length > MAX_DRAFT || (!offered && bubble.childElementCount)) quiet();
+    }
+    return true;
+  }
+
+  const timer = setInterval(() => {
+    if (!host.isConnected) return clearInterval(timer);
+    if (!notice()) return;
+    if (++ticks % 10 === 0) remember();
+    box.classList.toggle('asleep', Date.now() - awakeAt > NAP && !waitingFor && !bubble.childElementCount);
+    if (!draft) {
+      if (helloIn && !--helloIn) nudge();
+      return;
+    }
+    if (hushed.has(place) || draft === asked || draft.length < MIN_DRAFT || draft.length > MAX_DRAFT || /^[/$]/.test(draft)) return;
+    const paused = Date.now() - changedAt > PAUSE;
+    // At a pause he reads the whole message at once, even if a mid-sentence read is still under way.
+    // The last few reads are kept for that.
+    const now = paused ? !(waitingFor && !early) && asks < MAX_ASKS : !waitingFor && asks < MAX_ASKS - 3 && Math.abs(draft.length - asked.length) >= STEP;
+    if (now) ask(false, !paused);
+  }, 300);
+}
+
+if (window === top) {
+  if (document.body) startBuddy();
+  else addEventListener('DOMContentLoaded', startBuddy);
+}

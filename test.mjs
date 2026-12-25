@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { parseAnswer } from './brain.mjs';
+import { install, installed } from './update.mjs';
+
+const here = import.meta.dirname;
+
+test('reads a suggestion wrapped in chatter and flattens it to one paragraph', () => {
+  const text = 'Sure!\n```json\n{"say":" Mine! ","prompt":"Find it.\\n\\nShow me {3}."}\n```';
+  assert.deepEqual(parseAnswer(text), { say: 'Mine!', prompt: 'Find it. Show me {3}.' });
+});
+
+test('stays quiet when told to', () => assert.deepEqual(parseAnswer('{"quiet":true}'), { quiet: true }));
+
+test('rejects anything that is not a suggestion, so the next brain gets a go', () => {
+  for (const text of ['', 'Please log in', '{}', '{"say":"hi"}', '{"say":"hi","prompt":"  "}']) assert.throws(() => parseAnswer(text), text);
+});
+
+test('every script can be read, so an update cannot stop T3 Code from opening', () => {
+  for (const name of readdirSync(here).filter((name) => /\.m?js$/.test(name))) execFileSync(process.execPath, ['--check', join(here, name)]);
+});
+
+test('updates', async (t) => {
+  let work;
+  const put = (name, text) => (mkdirSync(dirname(join(work, name)), { recursive: true }), writeFileSync(join(work, name), text));
+  const look = (name) => readFileSync(join(work, 'mine', name), 'utf8');
+  const go = (version) => install(join(work, 'fresh'), join(work, 'mine'), version);
+  t.beforeEach(() => {
+    work = mkdtempSync(join(tmpdir(), 't3-buddy-test-'));
+    for (const name of ['page.js', 'persona.md']) put(`mine/${name}`, 'one');
+    for (const name of ['page.js', 'persona.md', 'assets/hat.png']) put(`fresh/${name}`, 'two');
+  });
+  t.afterEach(() => rmSync(work, { recursive: true, force: true }));
+
+  await t.test('replace old files, add new ones and leave what was changed by hand', () => {
+    installed(join(work, 'mine'));
+    put('mine/persona.md', 'my own words');
+    go('v2');
+    assert.deepEqual([look('page.js'), look('assets/hat.png'), look('persona.md')], ['two', 'two', 'my own words']);
+    for (const name of ['page.js', 'persona.md']) put(`fresh/${name}`, 'three');
+    go('v3');
+    assert.deepEqual([look('page.js'), look('persona.md'), installed(join(work, 'mine')).version], ['three', 'my own words', 'v3']);
+  });
+
+  await t.test('keep a copy of files changed before the first start', () => {
+    put('mine/persona.md', 'my own words');
+    go('v2');
+    assert.deepEqual([look('persona.md'), look('persona.md.old')], ['two', 'my own words']);
+    const record = installed(join(work, 'mine'));
+    writeFileSync(join(work, 'mine/.installed.json'), JSON.stringify({ ...record, version: '' })); // as if it was cut off at the very end
+    for (const name of ['page.js', 'persona.md']) put(`fresh/${name}`, 'three');
+    rmSync(join(work, 'fresh/assets/hat.png'));
+    go('v3');
+    assert.deepEqual([look('persona.md'), look('persona.md.old')], ['three', 'my own words']);
+    assert.deepEqual(Object.keys(installed(join(work, 'mine')).files).sort(), ['page.js', 'persona.md']); // the hat left the project
+  });
+
+  await t.test('carry on after being cut off halfway', () => {
+    installed(join(work, 'mine'));
+    mkdirSync(join(work, 'mine/persona.md.new')); // makes the second file fail
+    assert.throws(() => go('v2'));
+    assert.deepEqual([look('page.js'), look('persona.md')], ['two', 'one']);
+    rmSync(join(work, 'mine/persona.md.new'), { recursive: true });
+    for (const name of ['page.js', 'persona.md']) put(`fresh/${name}`, 'three');
+    go('v3');
+    assert.deepEqual([look('page.js'), look('persona.md')], ['three', 'three']);
+  });
+});

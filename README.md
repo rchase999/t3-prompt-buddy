@@ -1,0 +1,50 @@
+# Prompt buddy for T3 Code
+
+A little character who lives on the edge of the T3 Code message box. He never gives advice. He offers to take the job, and hands over a ready message to send.
+
+![The buddy turning a messy draft into a ready message](assets/demo.gif)
+
+## Get him
+
+**Windows**
+
+1. Quit T3 Code completely. Check no agent is working first.
+2. Download [Install-Buddy.cmd](https://github.com/rchase999/t3-prompt-buddy/releases/latest/download/Install-Buddy.cmd) and double-click it.
+
+That is all. T3 Code opens with him in it, and he is there every time you open it from the desktop, Start menu or taskbar.
+
+The file is new and not signed, so your browser or Windows may ask if you are sure. Choose **Keep**, then **Run** (or **More info** and **Run anyway**).
+
+**Mac** (not tested yet, and he does not start by himself there)
+
+[Download the folder](https://github.com/rchase999/t3-prompt-buddy/archive/refs/heads/master.zip) and unzip it. Quit T3 Code, open Terminal, type `bash `, drag **Open T3 Code with Buddy.command** into the window and press Enter. Do this each time you want him.
+
+He needs T3 Code, with Claude Code or Codex signed in.
+
+**To remove him,** delete the `T3 Prompt Buddy` folder in your user folder. The same shortcuts then open plain T3 Code. If you reinstall T3 Code, double-click Install-Buddy.cmd again.
+
+## Updates
+
+He keeps himself up to date from this repository. Each time T3 Code opens, and every 6 hours while it is open, he checks for a new version and gets it in the background. It shows the next time T3 Code opens. A file you have changed yourself is left alone. To get the original back, delete your version. Start him once before you change anything: the very first update replaces older files and keeps your copy with `.old` at the end of its name.
+
+## What he does
+
+- **While typing:** he reads along with the thread in mind. If the message is about doing something slowly by hand, or has a lot of small decisions in it, he pops up with a better one, and keeps it up to date as the typing goes on. Point at the bubble to read it. **yes please** swaps it in (undo brings the old one back, attachments stay). **nah** keeps him quiet for that message.
+- **Clear or short messages:** he stays out of the way.
+- **Come back after 3 minutes away with an empty box:** he asks what you are stuck on. At most once every 20 minutes.
+- **Click him:** he helps right away.
+
+## Good to know
+
+- To suggest something, he sends the draft, the thread's title and its recent messages to Claude (Haiku), or to Codex if Claude is not available, using the account already signed in. That uses a little of its allowance, at most 8 automatic checks per message. Nothing is saved by the buddy.
+- While he is there, T3 Code has a debug port open on this computer only. Other programs running on the same computer could use it to control T3 Code, so do not use this on a shared computer.
+- Updates run on your computer without asking, so only use a copy from someone you trust. A copy with a `.git` folder in it does not update itself.
+
+## Change him
+
+- `persona.md`: his personality, and when he speaks up. Plain English.
+- `look.css`: colours, sizes and animations.
+- `assets/buddy.png`: the drawing. The wave and the eyes are cut out of this drawing, so a new one needs `.arm`, `.rest` and `.eye` in `look.css` adjusted.
+- `node --test` runs the checks. A new version that fails them is not installed.
+
+The font is [Shantell Sans](https://github.com/arrowtype/shantell-sans), under the licence in `assets/shantell-sans-license.txt`.
