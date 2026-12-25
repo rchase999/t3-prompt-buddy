@@ -29,7 +29,9 @@ p { margin: 0; }
 .many .row button { padding-inline: 12px; background: rgb(165 124 99 / .15); color: var(--ink); }
 .many .row button:hover, .many .row .main { background: var(--bag); }
 .many .row .main:hover { background: #f79d66; }
-.many .say { text-wrap: balance; }
+/* Just a line, nothing to click: two short lines instead of one long one. */
+.note { max-width: 340px; }
+.many .say, .note .say { text-wrap: balance; }
 
 /* The whole message stays folded away until the mouse is on the bubble, and never makes it wider. */
 .prompt {

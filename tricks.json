@@ -4,12 +4,24 @@
     "prompt": "Look at the style and colours of my project, then find 5 free-to-use pictures on the web that fit it. Compare them yourself and throw out weak matches. Show them side by side with where each one is from. I'll pick one and you put it in."
   },
   {
+    "say": "it even knows what a sunday morning looks like",
+    "prompt": "make me a copy of my main page that feels like a slow sunday morning. you know what i mean. don't touch the original, just show me both"
+  },
+  {
+    "say": "bet it can guess what you never told it",
+    "prompt": "Guess what I'm really going for with this project. Don't ask me anything, just look at what I've made and said so far. Tell me the feeling I'm after, what I care about most, and one thing that probably bugs me but I never said."
+  },
+  {
     "say": "a project is a folder, and agents see everything in it",
     "prompt": "Give me a short tour of this project in plain words: what's in the folder, what each part is for, and what I can ask you for if I want other words, pictures or colours. Don't change anything."
   },
   {
     "say": "can't choose? it can make all of them and you point",
     "prompt": "Make 3 clearly different looks for the main page of my project, as separate copies so the original stays as it is. Show me a screenshot of each, side by side, and tell me which one you'd pick and why in one line. I'll point at one."
+  },
+  {
+    "say": "half a thought is plenty, it fills in the rest",
+    "prompt": "something about my main page feels off but i can't say what. you probably see it? show me, but don't change anything yet"
   },
   {
     "say": "a big thread can split itself into small fresh ones",

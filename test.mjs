@@ -14,6 +14,11 @@ test('reads a suggestion wrapped in chatter and flattens it to one paragraph', (
   assert.deepEqual(parseAnswer(text), { say: 'Mine!', prompt: 'Find it. Show me {3}.' });
 });
 
+test('can say that a message is fine as it is', () => {
+  assert.deepEqual(parseAnswer('{"say":" Cosy, got it! ","asis":true}'), { say: 'Cosy, got it!', asis: true });
+  assert.throws(() => parseAnswer('{"asis":true}'));
+});
+
 test('stays quiet when told to', () => assert.deepEqual(parseAnswer('{"quiet":true}'), { quiet: true }));
 
 test('rejects anything that is not a suggestion, so the next brain gets a go', () => {

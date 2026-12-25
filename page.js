@@ -58,6 +58,7 @@ function startBuddy() {
   let lastId = Date.now(); // the newest read of the draft. Never the same as one from before an update
   let waitingFor = 0; // the same, until its answer is in
   let heard = lastId; // answers up to this one are old news
+  let caught = false; // already showed that he gets this draft as it is
   let early = false; // the newest read was made in the middle of typing
   let nudgedAt = -Infinity;
   let sent = ''; // what was in the message box when it became empty,
@@ -103,9 +104,9 @@ function startBuddy() {
     bubble.replaceChildren();
   }
 
-  function talk(say, prompt, buttons = []) {
+  function talk(say, prompt, buttons = [], time = 4000) {
     quiet();
-    if (!buttons.length) quietTimer = setTimeout(quiet, 4000);
+    if (!buttons.length) quietTimer = setTimeout(quiet, time);
     const line = (className, text) => Object.assign(document.createElement('p'), { className, textContent: text });
     const row = Object.assign(document.createElement('div'), { className: 'row' });
     const main = Object.assign(document.createElement('div'), { className: 'line' });
@@ -113,6 +114,7 @@ function startBuddy() {
     main.append(line('say', say), ...(buttons.length ? [row] : []));
     bubble.replaceChildren(...(prompt ? [line('prompt', prompt)] : []), main);
     bubble.classList.toggle('many', buttons.length > 2);
+    bubble.classList.toggle('note', !buttons.length);
     stage.className = 'stage talk';
   }
 
@@ -216,7 +218,7 @@ function startBuddy() {
     offered = prompt;
   }
 
-  globalThis.buddyAnswer = ({ id, say, prompt, error }) => {
+  globalThis.buddyAnswer = ({ id, say, prompt, asis, error }) => {
     if (!notice() || id <= heard) return; // sent, cleared or in another thread by now
     heard = id;
     if (id === waitingFor) waitingFor = 0;
@@ -229,7 +231,10 @@ function startBuddy() {
     const wanted = accepted;
     accepted = false;
     if (prompt) wanted ? take(prompt) : offer(say, prompt);
-    else if (wanted || pokedId === id) talk(error ? "can't think right now. is Claude or Codex signed in?" : "that one's good, send it!");
+    else if (asis && draft === asked && (!caught || wanted || pokedId === id)) {
+      caught = true;
+      talk(say, '', [], 8000);
+    } else if (wanted || pokedId === id) talk(error ? "can't think right now. is Claude or Codex signed in?" : "that one's good, send it!");
     else quiet();
   };
 
@@ -302,8 +307,9 @@ function startBuddy() {
     if (settling || (text !== draft && !text)) {
       if (!settling) hushed.delete(place);
       waitingFor = asks = 0;
+      early = false;
       heard = lastId;
-      accepted = false;
+      accepted = caught = false;
       draft = asked = text;
       quiet();
     }
@@ -334,8 +340,10 @@ function startBuddy() {
       }
       return;
     }
-    if (hushed.has(place) || draft === asked || draft.length < MIN_DRAFT || draft.length > MAX_DRAFT || /^[/$]/.test(draft)) return;
     const paused = Date.now() - changedAt > PAUSE;
+    // Already read, unless that was a guess in the middle of typing and this turned out to be the whole message.
+    if (draft === asked && !(early && paused && !offered)) return;
+    if (hushed.has(place) || draft.length < MIN_DRAFT || draft.length > MAX_DRAFT || /^[/$]/.test(draft)) return;
     // At a pause he reads the whole message at once, even if a mid-sentence read is still under way.
     // The last few reads are kept for that.
     const now = paused ? !(waitingFor && !early) && asks < MAX_ASKS : !waitingFor && asks < MAX_ASKS - 3 && Math.abs(draft.length - asked.length) >= STEP;

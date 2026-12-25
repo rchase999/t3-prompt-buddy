@@ -38,6 +38,7 @@ function run(cmd, input) {
 export function parseAnswer(text) {
   const answer = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
   if (answer.quiet) return { quiet: true };
+  if (answer.asis && typeof answer.say === 'string' && answer.say.trim()) return { say: answer.say.trim(), asis: true };
   if (typeof answer.say !== 'string' || typeof answer.prompt !== 'string' || !answer.prompt.trim()) throw new Error('not a suggestion');
   // One paragraph, because a line break typed into the composer could split it.
   return { say: answer.say.trim(), prompt: answer.prompt.replace(/\s+/g, ' ').trim() };
@@ -47,7 +48,8 @@ export async function think({ draft, typing = false, images = 0, title = '', thr
   const input = `${persona}\n${JSON.stringify({ title, thread, draft: draft.slice(0, 4000), typing, images, poked })}`;
   for (const cmd of BRAINS) {
     try {
-      return parseAnswer(await run(cmd, input));
+      const answer = parseAnswer(await run(cmd, input));
+      return answer.asis && typing ? { quiet: true } : answer; // not finished yet, so too early to send
     } catch {} // not installed, signed out or talking nonsense: try the next one
   }
   return { error: true };
