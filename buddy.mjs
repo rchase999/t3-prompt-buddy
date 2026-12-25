@@ -97,10 +97,12 @@ if (!run) {
   if (!auto) tell(`T3 Code was already open, so I could not get in. When no agent is busy, quit it completely, then open it ${windows ? 'like you always do. I will be there!' : 'with me again.'}`);
 } else {
   writeFileSync(runFile, run);
-  // In the background, for the next time T3 Code opens. Being offline is fine.
-  const refresh = () => update(here).catch(() => {});
+  // In the background, for the next time T3 Code opens. If it fails, for example offline, try again in 10 minutes.
+  const refresh = async () => {
+    const minutes = await update(here).then(() => 6 * 60, () => 10);
+    setTimeout(refresh, minutes * 60_000).unref();
+  };
   refresh();
-  setInterval(refresh, 6 * 60 * 60_000).unref();
   const attached = new Set();
   // T3 Code restarts itself for some settings and comes back on the same port, so allow a gap.
   for (let misses = 0; misses < 10; ) {
