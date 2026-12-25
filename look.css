@@ -23,11 +23,13 @@ p { margin: 0; }
 .row button:active { scale: .95; }
 .row .main { padding-inline: 14px; background: var(--bag); color: #46291a; }
 .row .main:hover { background: #f79d66; }
-/* The greeting has more to pick from, so its choices get their own line. */
-.many { max-width: 352px; padding: 11px 13px 13px 17px; }
+/* The greeting and the tricks have more to pick from, so their choices get their own line. */
+.many { max-width: 364px; padding: 11px 13px 13px 17px; }
 .many .row { gap: 7px; margin-left: -4px; }
 .many .row button { padding-inline: 12px; background: rgb(165 124 99 / .15); color: var(--ink); }
-.many .row button:hover { background: var(--bag); }
+.many .row button:hover, .many .row .main { background: var(--bag); }
+.many .row .main:hover { background: #f79d66; }
+.many .say { text-wrap: balance; }
 
 /* The whole message stays folded away until the mouse is on the bubble, and never makes it wider. */
 .prompt {

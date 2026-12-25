@@ -1,4 +1,4 @@
-// Runs inside the T3 Code window. buddy.mjs defines IMAGE, FONT, HELLO and LOOK (look.css) above this, and the askBuddy() binding.
+// Runs inside the T3 Code window. buddy.mjs defines IMAGE, FONT, HELLO, LOOK (look.css) and TRICKS (tricks.json) above this, and the askBuddy() binding.
 function startBuddy() {
   const PAUSE = 900; // the buddy reads the draft after a stop this long,
   const STEP = 25; // or after this many more letters without a stop
@@ -7,6 +7,8 @@ function startBuddy() {
   const MAX_ASKS = 8; // per draft, so a long message does not burn usage
   const AWAY = 3 * 60_000; // gone this long, there may be something to help with
   const NUDGE_GAP = 20 * 60_000;
+  const LULL = 8000; // the box has been empty this long after a message: a good moment for a trick
+  const DAY = 24 * 60 * 60_000;
   const NAP = 60_000; // nothing happening for this long and he dozes off
 
   // Half a sentence each. The user finishes it, then the buddy turns it into a proper request.
@@ -58,6 +60,8 @@ function startBuddy() {
   let heard = lastId; // answers up to this one are old news
   let early = false; // the newest read was made in the middle of typing
   let nudgedAt = -Infinity;
+  let sent = ''; // what was in the message box when it became empty,
+  let lullAt = 0; // and when that was
   let awaySince = Infinity;
   let place = null; // the thread on screen
   let settledAt = 0; // T3 Code fills in an old draft just after a thread opens
@@ -180,10 +184,10 @@ function startBuddy() {
     askBuddy(JSON.stringify({ id: lastId, draft, typing, images, title: document.title, thread: conversation(), poked }));
   }
 
-  function take(prompt) {
+  function take(prompt, cheer = 'yay! undo if you liked yours better') {
     write(prompt);
     hushed.add(place);
-    talk('yay! undo if you liked yours better');
+    talk(cheer);
     hearts();
   }
 
@@ -234,7 +238,32 @@ function startBuddy() {
     helloIn = 0;
     talk('what are we stuck on?', '', [
       ...STARTERS.map(([label, text]) => [label, () => { write(text); quiet(); }]),
+      ['show me a trick', trick],
       ["nah, I'm good", quiet],
+    ]);
+  }
+
+  // Lessons that do not feel like one: each is a ready message that shows off something agents can do.
+  // T3 Code keeps how many went by, and when he may offer the next one himself.
+  const tricks = () => ({ seen: 0, next: 0, ...JSON.parse(localStorage.getItem('t3-buddy-tricks')) });
+  const keep = (changes) => localStorage.setItem('t3-buddy-tricks', JSON.stringify({ ...tricks(), ...changes }));
+
+  function trick() {
+    const { seen, next } = tricks();
+    const { say, prompt } = TRICKS[seen % TRICKS.length];
+    keep({ seen: seen + 1, next: Math.max(next, Date.now() + DAY) });
+    talk(say, prompt, [
+      ['try it', () => take(prompt, 'now send it and watch!'), 'main'],
+      ['another one', trick],
+      ['maybe later', quiet],
+    ]);
+  }
+
+  function offerTrick() {
+    keep({ next: Date.now() + DAY });
+    talk('psst, wanna see a trick?', '', [
+      ['show me', trick, 'main'],
+      ['nah', () => { keep({ next: Date.now() + 7 * DAY }); quiet(); }],
     ]);
   }
 
@@ -263,6 +292,7 @@ function startBuddy() {
       return false;
     }
     const text = read(editor);
+    if (draft && !text) [sent, lullAt] = [draft, Date.now()];
     if (location.hash !== place) {
       place = location.hash;
       thread = [];
@@ -295,6 +325,13 @@ function startBuddy() {
     box.classList.toggle('asleep', Date.now() - awakeAt > NAP && !waitingFor && !bubble.childElementCount);
     if (!draft) {
       if (helloIn && !--helloIn) nudge();
+      if (lullAt && Date.now() - lullAt > LULL) {
+        lullAt = 0;
+        const { seen, next } = tricks();
+        // Only if it was sent, not when it was deleted or another thread opened.
+        const wasSent = [...document.querySelectorAll('[data-message-role="user"]')].at(-1)?.innerText.includes(sent.slice(0, 20));
+        if (wasSent && seen < TRICKS.length && Date.now() > next && document.hasFocus() && !bubble.childElementCount) offerTrick();
+      }
       return;
     }
     if (hushed.has(place) || draft === asked || draft.length < MIN_DRAFT || draft.length > MAX_DRAFT || /^[/$]/.test(draft)) return;

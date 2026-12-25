@@ -1,0 +1,34 @@
+[
+  {
+    "say": "agents have eyes! they do the scrolling, you just pick",
+    "prompt": "Look at the style and colours of my project, then find 5 free-to-use pictures on the web that fit it. Compare them yourself and throw out weak matches. Show them side by side with where each one is from. I'll pick one and you put it in."
+  },
+  {
+    "say": "can't choose? it can make all of them and you point",
+    "prompt": "Make 3 clearly different looks for the main page of my project, as separate copies so the original stays as it is. Show me a screenshot of each, side by side, and tell me which one you'd pick and why in one line. I'll point at one."
+  },
+  {
+    "say": "fuzzy idea? it can ask you the questions",
+    "prompt": "I have an idea that isn't worked out yet. Ask me one question at a time, each with 3 answers to pick from and your favourite marked. After 5 questions at most, write the plan in a few lines and build a first version when I say go."
+  },
+  {
+    "say": "one agent can send out a whole team of helpers",
+    "prompt": "Use a few helper agents at the same time to look over my project: one for how it looks on a phone, one for spelling and unclear words, one for things that don't work. Don't change anything yet. Give me one short list, worst first, and I'll say which to fix."
+  },
+  {
+    "say": "agents never get bored, not even renaming 300 files",
+    "prompt": "Look through my project for jobs I seem to do by hand over and over, like renaming, resizing, copying or sorting. Show me the 3 most boring ones and what you'd do about each. I'll pick one and you take it over from start to finish."
+  },
+  {
+    "say": "it can check its own work before you even look",
+    "prompt": "Open a copy of my project on this computer and click through it like a first-time visitor, but nothing that sends, pays, deletes or publishes. Fix what is clearly broken, try it again to be sure, and show me before and after screenshots. Put matters of taste in a short list for me."
+  },
+  {
+    "say": "two threads can work at the same time, even five",
+    "prompt": "Look at what is left to do in my project and split it into pieces that different agents can do at the same time without getting in each other's way. For each piece, write a ready message I can paste into its own thread. Start with the most useful one."
+  },
+  {
+    "say": "new threads forget everything, unless there's a note",
+    "prompt": "Write a note for the next agent about my project: what it is, how it should look and sound, and what is already decided. Keep it under a page and show it to me. When I say yes, add it to the file you read at the start of every thread."
+  }
+]

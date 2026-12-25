@@ -23,6 +23,7 @@ const IMAGE = ${JSON.stringify(asset('buddy.png', 'image/png'))};
 const FONT = ${JSON.stringify(asset('shantell-sans.woff2', 'font/woff2'))};
 const HELLO = ${how !== 'swap'};
 const LOOK = ${JSON.stringify(text('look.css'))};
+const TRICKS = ${text('tricks.json')};
 ${text('page.js')}
 }`;
 

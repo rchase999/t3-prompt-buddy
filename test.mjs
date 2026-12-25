@@ -20,6 +20,16 @@ test('rejects anything that is not a suggestion, so the next brain gets a go', (
   for (const text of ['', 'Please log in', '{}', '{"say":"hi"}', '{"say":"hi","prompt":"  "}']) assert.throws(() => parseAnswer(text), text);
 });
 
+test('every trick is a short line and one paragraph to send', () => {
+  const tricks = JSON.parse(readFileSync(join(here, 'tricks.json'), 'utf8'));
+  assert.ok(tricks.length);
+  for (const { say, prompt } of tricks) {
+    assert.ok(say.split(' ').length <= 12, say);
+    assert.deepEqual(parseAnswer(JSON.stringify({ say, prompt })), { say, prompt });
+    assert.ok(prompt.split(' ').length <= 60, prompt);
+  }
+});
+
 test('every script can be read, so an update cannot stop T3 Code from opening', () => {
   for (const name of readdirSync(here).filter((name) => /\.m?js$/.test(name))) execFileSync(process.execPath, ['--check', join(here, name)]);
 });
