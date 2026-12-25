@@ -45,6 +45,7 @@ p { margin: 0; }
 .buddy { position: absolute; left: 0; bottom: 0; width: 88px; height: 104px; padding: 0; transform: translateY(50%); transition: transform .5s cubic-bezier(.3, 1.6, .5, 1); }
 .buddy:hover { transform: translateY(42%); }
 .think .buddy { transform: translateY(30%); }
+.happy .buddy { transform: translateY(14%); }
 .talk .buddy { transform: none; }
 .body { position: absolute; left: 2px; bottom: 0; width: 84px; height: 94.5px; transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; transition: rotate .4s; }
 .think .body { rotate: -4deg; }

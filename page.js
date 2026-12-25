@@ -2,9 +2,9 @@
 function startBuddy() {
   const PAUSE = 900; // the buddy reads the draft after a stop this long,
   const STEP = 25; // or after this many more letters without a stop
-  const MIN_DRAFT = 12;
-  const MAX_DRAFT = 700; // longer ones often hold pasted text, which a rewrite would drop
-  const MAX_ASKS = 8; // per draft, so a long message does not burn usage
+  const MIN_DRAFT = 8;
+  const MAX_DRAFT = 1500; // longer ones often hold pasted text, which a rewrite would drop
+  const MAX_ASKS = 8; // per draft. After that he waits for longer stops, so a long message does not burn usage
   const AWAY = 3 * 60_000; // gone this long, there may be something to help with
   const NUDGE_GAP = 20 * 60_000;
   const LULL = 8000; // the box has been empty this long after a message: a good moment for a trick
@@ -52,13 +52,14 @@ function startBuddy() {
   let changedAt = 0;
   let asks = 0;
   let asked = ''; // the last draft the buddy has already read
-  const hushed = new Set(); // threads where the answer was yes or nah: quiet until that draft is sent or cleared
+  const hushed = new Map(); // threads where the answer was yes or nah, and to which drafts: quiet about those
   let offered = ''; // the suggestion on show
   let accepted = false; // the answer was yes, but more was typed since, so a new version is on its way
   let lastId = Date.now(); // the newest read of the draft. Never the same as one from before an update
   let waitingFor = 0; // the same, until its answer is in
   let heard = lastId; // answers up to this one are old news
   let caught = false; // already showed that he gets this draft as it is
+  let sorry = false; // already said that he can't think
   let early = false; // the newest read was made in the middle of typing
   let nudgedAt = -Infinity;
   let sent = ''; // what was in the message box when it became empty,
@@ -128,6 +129,10 @@ function startBuddy() {
       heart.onanimationend = () => heart.remove();
       stage.append(heart);
     }
+    smile();
+  }
+
+  function smile() {
     box.classList.add('happy');
     setTimeout(() => box.classList.remove('happy'), 2500);
   }
@@ -178,7 +183,7 @@ function startBuddy() {
     if (poked || (waitingFor && pokedId === waitingFor)) pokedId = lastId + 1; // a click still wants its answer
     waitingFor = ++lastId;
     early = typing;
-    if (poked || (asks === 1 && !offered)) {
+    if (poked || (!offered && (!typing || asks === 1))) {
       quiet();
       stage.className = 'stage think';
     }
@@ -187,8 +192,9 @@ function startBuddy() {
   }
 
   function take(prompt, cheer = 'yay! undo if you liked yours better') {
+    const before = draft;
     write(prompt);
-    hushed.add(place);
+    hushed.set(place, [before || draft, draft]); // both, because an undo brings the old one back
     talk(cheer);
     hearts();
   }
@@ -212,7 +218,7 @@ function startBuddy() {
     } else {
       talk(say, prompt, [
         ['yes please', yes, 'main'],
-        ['nah', () => { hushed.add(place); quiet(); findEditor()?.focus(); }],
+        ['nah', () => { hushed.set(place, [draft]); quiet(); findEditor()?.focus(); }],
       ]);
     }
     offered = prompt;
@@ -234,8 +240,13 @@ function startBuddy() {
     else if (asis && draft === asked && (!caught || wanted || pokedId === id)) {
       caught = true;
       talk(say, '', [], 8000);
-    } else if (wanted || pokedId === id) talk(error ? "can't think right now. is Claude or Codex signed in?" : "that one's good, send it!");
-    else quiet();
+    } else if (wanted || pokedId === id || (error && !early && !sorry)) talk(error ? "can't think right now. is Claude or Codex signed in?" : "that one's good, send it!");
+    else {
+      quiet();
+      if (!early && !error) smile(); // so it shows that he read it and it is fine
+    }
+    if (!error) sorry = false;
+    else if (!early) sorry = true;
   };
 
   function nudge() {
@@ -303,14 +314,15 @@ function startBuddy() {
       thread = [];
       settledAt = Date.now() + 1000;
     }
-    const settling = Date.now() < settledAt; // an old draft is no reason to speak: wait until there is typing
+    const settling = Date.now() < settledAt;
     if (settling || (text !== draft && !text)) {
       if (!settling) hushed.delete(place);
       waitingFor = asks = 0;
       early = false;
       heard = lastId;
       accepted = caught = false;
-      draft = asked = text;
+      draft = text;
+      asked = ''; // a message that was left here unsent is read like a new one
       quiet();
     }
     if (text !== draft) {
@@ -326,7 +338,7 @@ function startBuddy() {
 
   const timer = setInterval(() => {
     if (!host.isConnected) return clearInterval(timer);
-    if (!notice()) return;
+    if (!notice() || Date.now() < settledAt) return;
     if (++ticks % 10 === 0) remember();
     box.classList.toggle('asleep', Date.now() - awakeAt > NAP && !waitingFor && !bubble.childElementCount);
     if (!draft) {
@@ -340,13 +352,19 @@ function startBuddy() {
       }
       return;
     }
-    const paused = Date.now() - changedAt > PAUSE;
+    const paused = Date.now() - changedAt > (asks < MAX_ASKS ? PAUSE : 4 * PAUSE);
     // Already read, unless that was a guess in the middle of typing and this turned out to be the whole message.
     if (draft === asked && !(early && paused && !offered)) return;
+    // After a yes or nah he leaves that message alone, but not the next one typed over it.
+    if (hushed.has(place) && !hushed.get(place).some((old) => draft.startsWith(old.slice(0, MIN_DRAFT)))) {
+      hushed.delete(place);
+      asks = 0;
+      caught = false;
+    }
     if (hushed.has(place) || draft.length < MIN_DRAFT || draft.length > MAX_DRAFT || /^[/$]/.test(draft)) return;
     // At a pause he reads the whole message at once, even if a mid-sentence read is still under way.
-    // The last few reads are kept for that.
-    const now = paused ? !(waitingFor && !early) && asks < MAX_ASKS : !waitingFor && asks < MAX_ASKS - 3 && Math.abs(draft.length - asked.length) >= STEP;
+    // The last few quick reads are kept for that.
+    const now = paused ? !(waitingFor && !early) : !waitingFor && asks < MAX_ASKS - 3 && Math.abs(draft.length - asked.length) >= STEP;
     if (now) ask(false, !paused);
   }, 300);
 }
