@@ -4,8 +4,16 @@
     "prompt": "Look at the style and colours of my project, then find 5 free-to-use pictures on the web that fit it. Compare them yourself and throw out weak matches. Show them side by side with where each one is from. I'll pick one and you put it in."
   },
   {
+    "say": "a project is a folder, and agents see everything in it",
+    "prompt": "Give me a short tour of this project in plain words: what's in the folder, what each part is for, and what I can ask you for if I want other words, pictures or colours. Don't change anything."
+  },
+  {
     "say": "can't choose? it can make all of them and you point",
     "prompt": "Make 3 clearly different looks for the main page of my project, as separate copies so the original stays as it is. Show me a screenshot of each, side by side, and tell me which one you'd pick and why in one line. I'll point at one."
+  },
+  {
+    "say": "a big thread can split itself into small fresh ones",
+    "prompt": "Look back at this thread and tell me which different jobs are in it. When I say yes, keep the main one here and open a new thread for each of the others, with everything it needs to know so I don't have to explain it again."
   },
   {
     "say": "fuzzy idea? it can ask you the questions",
@@ -16,16 +24,28 @@
     "prompt": "Use a few helper agents at the same time to look over my project: one for how it looks on a phone, one for spelling and unclear words, one for things that don't work. Don't change anything yet. Give me one short list, worst first, and I'll say which to fix."
   },
   {
+    "say": "threads can all work at the same time, even five",
+    "prompt": "Look at what is left to do in this project and pick up to 3 jobs that don't get in each other's way. Show me the list in plain words. When I say go, open a new thread for each one so they all work at the same time."
+  },
+  {
     "say": "agents never get bored, not even renaming 300 files",
     "prompt": "Look through my project for jobs I seem to do by hand over and over, like renaming, resizing, copying or sorting. Show me the 3 most boring ones and what you'd do about each. I'll pick one and you take it over from start to finish."
+  },
+  {
+    "say": "lost track? an agent can read all your threads",
+    "prompt": "Look through my other threads in this project and catch me up: what each one was about, what got finished and what is still open. One line each, unfinished ones first, with a link so I can jump back in. Don't change anything."
   },
   {
     "say": "it can check its own work before you even look",
     "prompt": "Open a copy of my project on this computer and click through it like a first-time visitor, but nothing that sends, pays, deletes or publishes. Fix what is clearly broken, try it again to be sure, and show me before and after screenshots. Put matters of taste in a short list for me."
   },
   {
-    "say": "two threads can work at the same time, even five",
-    "prompt": "Look at what is left to do in my project and split it into pieces that different agents can do at the same time without getting in each other's way. For each piece, write a ready message I can paste into its own thread. Start with the most useful one."
+    "say": "a brand new idea can have a project of its own",
+    "prompt": "I want to start something new that has nothing to do with this project. Ask me in one question what it is. Then make a new project for it here in T3 Code, and open a thread in it that builds a small first version."
+  },
+  {
+    "say": "finished threads can be tucked away, nothing gets lost",
+    "prompt": "Go through my threads in this project and show me which ones look finished. When I say yes, move those to the Settled list, where I can always get them back, so I only see what is still going on. Don't archive or delete anything."
   },
   {
     "say": "new threads forget everything, unless there's a note",

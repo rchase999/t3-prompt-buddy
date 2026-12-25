@@ -31,7 +31,7 @@ He keeps himself up to date from this repository. When T3 Code opens, and every 
 - **While typing:** he reads along with the thread in mind. If the message is about doing something slowly by hand, or has a lot of small decisions in it, he pops up with a better one, and keeps it up to date as the typing goes on. Point at the bubble to read it. **yes please** swaps it in (undo brings the old one back, attachments stay). **nah** keeps him quiet for that message.
 - **Clear or short messages:** he stays out of the way.
 - **Come back after 3 minutes away with an empty box:** he asks what you are stuck on. At most once every 20 minutes.
-- **Tricks:** just after a message is sent he may offer to show a trick, at most once a day. A trick is one thing agents are good at, like finding pictures, making three versions to pick from or sending out helpers, with a ready message that does it on your own project. **nah** keeps him quiet about them for a week, and he stops offering when all of them have been shown. Click him with an empty box to see them any time.
+- **Tricks:** just after a message is sent he may offer to show a trick, at most once a day. A trick is one thing agents are good at, like finding pictures, making three versions to pick from, opening threads that work at the same time or starting a new project, with a ready message that does it on your own project. **nah** keeps him quiet about them for a week, and he stops offering when all of them have been shown. Click him with an empty box to see them any time.
 - **Click him:** he helps right away.
 
 ## Good to know
