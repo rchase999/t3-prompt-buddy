@@ -6,7 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { think } from './brain.mjs';
+import { rest, think, warm } from './brain.mjs';
 import { update } from './update.mjs';
 
 const here = import.meta.dirname;
@@ -103,6 +103,7 @@ function attach(target, done) {
     const { method, params } = JSON.parse(data);
     if (method !== 'Runtime.bindingCalled') return;
     const question = JSON.parse(params.payload);
+    if (question.warm) return warm();
     const answer = { ...(await think(question)), id: question.id };
     if (ws.readyState !== WebSocket.OPEN) return;
     send('Runtime.evaluate', { contextId: params.executionContextId, expression: `buddyAnswer(${JSON.stringify(answer)})` });
@@ -166,4 +167,5 @@ if (place) {
     }
     await sleep(3000);
   }
+  rest(); // T3 Code was closed
 }

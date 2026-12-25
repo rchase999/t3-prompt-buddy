@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { parseAnswer } from './brain.mjs';
+import { parseAnswer, resultIn } from './brain.mjs';
 import { install, installed } from './update.mjs';
 
 const here = import.meta.dirname;
@@ -14,12 +14,20 @@ test('reads a suggestion wrapped in chatter and flattens it to one paragraph', (
   assert.deepEqual(parseAnswer(text), { say: 'Mine!', prompt: 'Find it. Show me {3}.' });
 });
 
-test('can say that a message is fine as it is', () => {
-  assert.deepEqual(parseAnswer('{"say":" Cosy, got it! ","asis":true}'), { say: 'Cosy, got it!', asis: true });
-  assert.throws(() => parseAnswer('{"asis":true}'));
+test('reads an extra that goes behind their own words', () => {
+  assert.deepEqual(parseAnswer('{"say":"two to compare?","add":"Show me two\\nversions."}'), { say: 'two to compare?', add: 'Show me two versions.' });
+  assert.throws(() => parseAnswer('{"add":"Show me two versions."}'));
 });
 
-test('stays quiet when told to', () => assert.deepEqual(parseAnswer('{"quiet":true}'), { quiet: true }));
+test('finds the result between everything else Claude prints', () => {
+  const lines = ['a warning', '{"type":"assistant","text":"\\"type\\":\\"result\\""}', '{"ms":5,"type":"result","result":"{}"}'];
+  assert.equal(resultIn(lines.join('\n')), undefined); // the last line may be cut off
+  assert.equal(resultIn(`${lines.join('\n')}\n`), '{}');
+});
+
+test('stays quiet when told to, or when there is nothing to do', () => {
+  for (const text of ['{"job":"add a page","quiet":true}', '{"job":null}', '{"job":null,"say":"hi","add":"Do it."}']) assert.deepEqual(parseAnswer(text), { quiet: true });
+});
 
 test('rejects anything that is not a suggestion, so the next brain gets a go', () => {
   for (const text of ['', 'Please log in', '{}', '{"say":"hi"}', '{"say":"hi","prompt":"  "}']) assert.throws(() => parseAnswer(text), text);

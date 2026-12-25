@@ -54,16 +54,21 @@ function startBuddy() {
   let asked = ''; // the last draft the buddy has already read
   const hushed = new Map(); // threads where the answer was yes or nah, and to which drafts: quiet about those
   let offered = ''; // the suggestion on show
+  let extra = false; // it goes behind their own words, instead of in their place
+  let idea = ''; // the last suggestion for this message,
+  let before = []; // and those for the ones before it, so he comes up with something else
   let accepted = false; // the answer was yes, but more was typed since, so a new version is on its way
   let lastId = Date.now(); // the newest read of the draft. Never the same as one from before an update
   let waitingFor = 0; // the same, until its answer is in
   let heard = lastId; // answers up to this one are old news
-  let caught = false; // already showed that he gets this draft as it is
   let sorry = false; // already said that he can't think
   let early = false; // the newest read was made in the middle of typing
   let nudgedAt = -Infinity;
   let sent = ''; // what was in the message box when it became empty,
-  let lullAt = 0; // and when that was
+  let sentAt = 0; // when that was,
+  let unsaid; // what he still had to say about it: true if he had not finished reading,
+  let said; // and whether that is out
+  let previous; // the last message in the thread when this one was started
   let awaySince = Infinity;
   let place = null; // the thread on screen
   let settledAt = 0; // T3 Code fills in an old draft just after a thread opens
@@ -81,6 +86,9 @@ function startBuddy() {
     return editorInUse;
   }
   const read = (editor) => editor.innerText.trim();
+  const lastSent = () => [...document.querySelectorAll('[data-message-role="user"]')].at(-1);
+  // Too short, too long, or a command.
+  const skip = (text) => text.length < MIN_DRAFT || text.length > MAX_DRAFT || /^[/$]/.test(text);
 
   // T3 Code only keeps the messages near the screen on the page, so remember the ones that went by.
   function remember() {
@@ -177,7 +185,21 @@ function startBuddy() {
     draft = asked = read(editor);
   }
 
-  function ask(poked, typing = false) {
+  // Behind their own words, which stay exactly as they are.
+  function append(text) {
+    const editor = findEditor();
+    editor.focus();
+    getSelection().selectAllChildren(editor);
+    getSelection().collapseToEnd();
+    // Or the full stop would come after the space.
+    for (let i = 0; i < 9 && /[ \u00a0]$/.test(editor.innerText); i++) document.execCommand('delete');
+    const words = read(editor);
+    document.execCommand('insertText', false, `${/[\p{L}\p{N}]$/u.test(words) ? '. ' : words && ' '}${text}`);
+    draft = asked = read(editor);
+  }
+
+  // `about` is a message that was just sent. He reads it as if it was still in the box.
+  function ask(poked, typing = false, about = '') {
     asks++;
     asked = draft;
     if (poked || (waitingFor && pokedId === waitingFor)) pokedId = lastId + 1; // a click still wants its answer
@@ -188,13 +210,15 @@ function startBuddy() {
       stage.className = 'stage think';
     }
     const images = findEditor().closest('[data-chat-composer-form]')?.querySelectorAll('img:not(.ProseMirror-separator)').length ?? 0;
-    askBuddy(JSON.stringify({ id: lastId, draft, typing, images, title: document.title, thread: conversation(), poked }));
+    const lines = conversation();
+    if (about) lines.splice(lines.findLastIndex((line) => line.startsWith('me: ')));
+    askBuddy(JSON.stringify({ id: lastId, draft: about || draft, typing, images, title: document.title, thread: lines, before, poked }));
   }
 
-  function take(prompt, cheer = 'yay! undo if you liked yours better') {
-    const before = draft;
-    write(prompt);
-    hushed.set(place, [before || draft, draft]); // both, because an undo brings the old one back
+  function take(text, put = write, cheer = put === append ? 'yay! now send it' : 'yay! undo if you liked yours better') {
+    const old = draft;
+    put(text);
+    hushed.set(place, [old || draft, draft]); // both, because an undo brings the old one back
     talk(cheer);
     hearts();
   }
@@ -202,6 +226,7 @@ function startBuddy() {
   function yes() {
     notice();
     if (!offered) return;
+    if (extra) return take(offered, append);
     if (draft === asked && !waitingFor) return take(offered);
     // More was typed after this was written. Catch up first, so none of it is lost.
     accepted = true;
@@ -210,25 +235,27 @@ function startBuddy() {
     stage.className = 'stage think';
   }
 
-  function offer(say, prompt) {
+  function offer(say, text, behind) {
     if (offered) {
       // Already showing one: change the words and leave the buttons where they are.
       root.querySelector('.say').textContent = say;
-      root.querySelector('.prompt').textContent = prompt;
+      root.querySelector('.prompt').textContent = text;
     } else {
-      talk(say, prompt, [
+      talk(say, text, [
         ['yes please', yes, 'main'],
-        ['nah', () => { hushed.set(place, [draft]); quiet(); findEditor()?.focus(); }],
+        ['nah', () => { if (draft) hushed.set(place, [draft]); sentAt = 0; quiet(); findEditor()?.focus(); }],
       ]);
     }
-    offered = prompt;
+    offered = idea = text;
+    extra = behind;
   }
 
-  globalThis.buddyAnswer = ({ id, say, prompt, asis, error }) => {
+  globalThis.buddyAnswer = ({ id, say, prompt, add, error }) => {
+    const text = prompt ?? add;
     if (!notice() || id <= heard) return; // sent, cleared or in another thread by now
     heard = id;
     if (id === waitingFor) waitingFor = 0;
-    if (hushed.has(place) || (waitingFor && (accepted || !prompt))) return; // a newer read is on its way
+    if (hushed.has(place) || (waitingFor && (accepted || !text))) return; // a newer read is on its way
     if (draft.length > MAX_DRAFT) {
       accepted = false; // something long was pasted in: leave it alone
       return quiet();
@@ -236,11 +263,8 @@ function startBuddy() {
     if (accepted && draft !== asked) return ask(true);
     const wanted = accepted;
     accepted = false;
-    if (prompt) wanted ? take(prompt) : offer(say, prompt);
-    else if (asis && draft === asked && (!caught || wanted || pokedId === id)) {
-      caught = true;
-      talk(say, '', [], 8000);
-    } else if (wanted || pokedId === id || (error && !early && !sorry)) talk(error ? "can't think right now. is Claude or Codex signed in?" : "that one's good, send it!");
+    if (text) wanted && prompt ? take(text) : offer(say, text, !prompt);
+    else if (wanted || pokedId === id || (error && !early && !sorry)) talk(error ? "can't think right now. is Claude or Codex signed in?" : 'nothing to add from me, looks good!');
     else {
       quiet();
       if (!early && !error) smile(); // so it shows that he read it and it is fine
@@ -269,7 +293,7 @@ function startBuddy() {
     const { say, prompt } = TRICKS[seen % TRICKS.length];
     keep({ seen: seen + 1, next: Math.max(next, Date.now() + DAY) });
     talk(say, prompt, [
-      ['try it', () => take(prompt, 'now send it and watch!'), 'main'],
+      ['try it', () => take(prompt, write, 'now send it and watch!'), 'main'],
       ['another one', trick],
       ['maybe later', quiet],
     ]);
@@ -281,6 +305,21 @@ function startBuddy() {
       ['show me', trick, 'main'],
       ['nah', () => { keep({ next: Date.now() + 7 * DAY }); quiet(); }],
     ]);
+  }
+
+  // Most messages are sent before he is done thinking. What he comes up with then works as the next message.
+  function afterSending() {
+    // Only if it was sent, not when it was deleted or another thread opened.
+    const row = lastSent();
+    const wasSent = row && row.dataset.messageId !== previous && row.innerText.includes(sent.slice(0, 20));
+    if (wasSent && unsaid && !said) {
+      said = true;
+      return unsaid === true ? ask(false, false, sent) : offer(...unsaid);
+    }
+    if (Date.now() - sentAt < LULL || waitingFor) return;
+    sentAt = 0;
+    const { seen, next } = tricks();
+    if (wasSent && seen < TRICKS.length && Date.now() > next && document.hasFocus() && !bubble.childElementCount) offerTrick();
   }
 
   let pokedId = 0;
@@ -308,9 +347,15 @@ function startBuddy() {
       return false;
     }
     const text = read(editor);
-    if (draft && !text) [sent, lullAt] = [draft, Date.now()];
+    if (draft && !text) {
+      [sent, sentAt] = [draft, Date.now()];
+      const done = hushed.has(place) || (draft === asked && !waitingFor && !early) || skip(draft);
+      unsaid = offered ? extra && [root.querySelector('.say').textContent, offered, true] : !done;
+      said = false;
+    }
     if (location.hash !== place) {
       place = location.hash;
+      said = false; // the first message of a thread gives it a new address, so it has to be said again there
       thread = [];
       settledAt = Date.now() + 1000;
     }
@@ -320,12 +365,22 @@ function startBuddy() {
       waitingFor = asks = 0;
       early = false;
       heard = lastId;
-      accepted = caught = false;
+      accepted = false;
       draft = text;
       asked = ''; // a message that was left here unsent is read like a new one
       quiet();
     }
     if (text !== draft) {
+      if (!draft) {
+        // A new message: anything about the one before it is old news.
+        [heard, waitingFor, sentAt, asks] = [lastId, 0, 0, 0];
+        hushed.delete(place);
+        if (idea) before = [...before, idea].slice(-4);
+        idea = '';
+        previous = lastSent()?.dataset.messageId;
+        quiet();
+        askBuddy('{"warm":true}');
+      }
       draft = text;
       changedAt = Date.now();
       helloIn = 0;
@@ -336,6 +391,10 @@ function startBuddy() {
     return true;
   }
 
+  // One last look right before a message goes out, or the end of a quick one would be missed.
+  addEventListener('keydown', ({ key }) => key === 'Enter' && host.isConnected && notice(), true);
+  addEventListener('pointerdown', () => host.isConnected && notice(), true);
+
   const timer = setInterval(() => {
     if (!host.isConnected) return clearInterval(timer);
     if (!notice() || Date.now() < settledAt) return;
@@ -343,13 +402,7 @@ function startBuddy() {
     box.classList.toggle('asleep', Date.now() - awakeAt > NAP && !waitingFor && !bubble.childElementCount);
     if (!draft) {
       if (helloIn && !--helloIn) nudge();
-      if (lullAt && Date.now() - lullAt > LULL) {
-        lullAt = 0;
-        const { seen, next } = tricks();
-        // Only if it was sent, not when it was deleted or another thread opened.
-        const wasSent = [...document.querySelectorAll('[data-message-role="user"]')].at(-1)?.innerText.includes(sent.slice(0, 20));
-        if (wasSent && seen < TRICKS.length && Date.now() > next && document.hasFocus() && !bubble.childElementCount) offerTrick();
-      }
+      if (sentAt) afterSending();
       return;
     }
     const paused = Date.now() - changedAt > (asks < MAX_ASKS ? PAUSE : 4 * PAUSE);
@@ -359,12 +412,11 @@ function startBuddy() {
     if (hushed.has(place) && !hushed.get(place).some((old) => draft.startsWith(old.slice(0, MIN_DRAFT)))) {
       hushed.delete(place);
       asks = 0;
-      caught = false;
     }
-    if (hushed.has(place) || draft.length < MIN_DRAFT || draft.length > MAX_DRAFT || /^[/$]/.test(draft)) return;
+    if (hushed.has(place) || skip(draft)) return;
     // At a pause he reads the whole message at once, even if a mid-sentence read is still under way.
     // The last few quick reads are kept for that.
-    const now = paused ? !(waitingFor && !early) : !waitingFor && asks < MAX_ASKS - 3 && Math.abs(draft.length - asked.length) >= STEP;
+    const now = paused ? !(waitingFor && !early) : !waitingFor && !(offered && extra) && asks < MAX_ASKS - 3 && Math.abs(draft.length - asked.length) >= STEP;
     if (now) ask(false, !paused);
   }, 300);
 }
