@@ -8,10 +8,9 @@ A little character who lives on the edge of the T3 Code message box. He never gi
 
 **Windows**
 
-1. Quit T3 Code completely. Check no agent is working first.
-2. Download [Install-Buddy.cmd](https://github.com/rchase999/t3-prompt-buddy/releases/latest/download/Install-Buddy.cmd) and double-click it.
+Download [Install-Buddy.cmd](https://github.com/rchase999/t3-prompt-buddy/releases/latest/download/Install-Buddy.cmd) and double-click it.
 
-That is all. T3 Code opens with him in it, and he is there every time you open it from the desktop, Start menu or taskbar.
+That is all. He is there every time you open T3 Code from the desktop, Start menu or taskbar. If T3 Code is open while you install him, nothing is closed. T3 Code only lets him in when it starts, so he offers to restart it for you. Choose **Cancel** if an agent is busy, and he is there the next time you open it.
 
 The file is new and not signed, so your browser or Windows may ask if you are sure. Choose **Keep**, then **Run** (or **More info** and **Run anyway**).
 
@@ -25,7 +24,7 @@ He needs T3 Code, with Claude Code or Codex signed in.
 
 ## Updates
 
-He keeps himself up to date from this repository. Each time T3 Code opens, and every 6 hours while it is open, he checks for a new version and gets it in the background. It shows the next time T3 Code opens. A file you have changed yourself is left alone. To get the original back, delete your version. Start him once before you change anything: the very first update replaces older files and keeps your copy with `.old` at the end of its name.
+He keeps himself up to date from this repository. When T3 Code opens, and every 15 minutes while it is open, he checks for a new version. It goes straight into the open window, with no restart, and what you are typing stays. To get it right away, double-click Install-Buddy.cmd again. A file you have changed yourself is left alone. To get the original back, delete your version. Start him once before you change anything: the very first update replaces older files and keeps your copy with `.old` at the end of its name.
 
 ## What he does
 

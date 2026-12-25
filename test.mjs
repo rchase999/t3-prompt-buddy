@@ -39,7 +39,8 @@ test('updates', async (t) => {
   await t.test('replace old files, add new ones and leave what was changed by hand', () => {
     installed(join(work, 'mine'));
     put('mine/persona.md', 'my own words');
-    go('v2');
+    assert.equal(go('v2'), true);
+    assert.equal(go('v2b'), false); // nothing new in it, so no reason to swap him
     assert.deepEqual([look('page.js'), look('assets/hat.png'), look('persona.md')], ['two', 'two', 'my own words']);
     for (const name of ['page.js', 'persona.md']) put(`fresh/${name}`, 'three');
     go('v3');

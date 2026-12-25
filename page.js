@@ -1,4 +1,4 @@
-// Runs inside the T3 Code window. buddy.mjs defines IMAGE, FONT and LOOK (look.css) above this, and the askBuddy() binding.
+// Runs inside the T3 Code window. buddy.mjs defines IMAGE, FONT, HELLO and LOOK (look.css) above this, and the askBuddy() binding.
 function startBuddy() {
   const PAUSE = 900; // the buddy reads the draft after a stop this long,
   const STEP = 25; // or after this many more letters without a stop
@@ -53,16 +53,16 @@ function startBuddy() {
   const hushed = new Set(); // threads where the answer was yes or nah: quiet until that draft is sent or cleared
   let offered = ''; // the suggestion on show
   let accepted = false; // the answer was yes, but more was typed since, so a new version is on its way
-  let lastId = 0; // the newest read of the draft
+  let lastId = Date.now(); // the newest read of the draft. Never the same as one from before an update
   let waitingFor = 0; // the same, until its answer is in
-  let heard = 0; // answers up to this one are old news
+  let heard = lastId; // answers up to this one are old news
   let early = false; // the newest read was made in the middle of typing
   let nudgedAt = -Infinity;
   let awaySince = Infinity;
   let place = null; // the thread on screen
   let settledAt = 0; // T3 Code fills in an old draft just after a thread opens
   let quietTimer;
-  let helloIn = 6; // checks with an empty composer before saying hello
+  let helloIn = HELLO ? 6 : 0; // checks with an empty composer before saying hello
   let thread = []; // [id, role, text] of the messages seen in this thread, oldest first
   let ticks = 0;
   let awakeAt = Date.now();

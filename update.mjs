@@ -30,6 +30,7 @@ export function installed(folder) {
 }
 
 // Copies the new files in, except over a file that was changed by hand: that one stays as it is.
+// True if that changed anything.
 export function install(fresh, folder, version) {
   const record = installed(folder);
   const save = () => replace(join(folder, RECORD), JSON.stringify(record));
@@ -40,11 +41,14 @@ export function install(fresh, folder, version) {
   // Until it is finished, both the old and the new file count as ours, so it can be cut off and done again.
   for (const name of names) record.files[name] = [...(record.files[name] ?? []), hash(join(fresh, name))];
   save();
+  let changed = false;
   for (const name of names) {
     const target = join(folder, name);
     const content = readFileSync(join(fresh, name));
+    if (existsSync(target) && readFileSync(target).equals(content)) continue;
+    changed = true;
     // The first time there is no telling whether an old file was changed by hand, so keep a copy.
-    if (!record.version && existsSync(target) && !existsSync(`${target}.old`) && !readFileSync(target).equals(content)) copyFileSync(target, `${target}.old`);
+    if (!record.version && existsSync(target) && !existsSync(`${target}.old`)) copyFileSync(target, `${target}.old`);
     mkdirSync(dirname(target), { recursive: true });
     replace(target, content);
   }
@@ -52,6 +56,7 @@ export function install(fresh, folder, version) {
   for (const name of Object.keys(record.files)) if (!existsSync(join(fresh, name))) delete record.files[name]; // no longer part of him
   record.version = version;
   save();
+  return changed;
 }
 
 async function get(url, headers) {
@@ -60,11 +65,12 @@ async function get(url, headers) {
   return answer;
 }
 
+// True if the folder now holds something newer than before.
 export async function update(folder) {
-  if (existsSync(join(folder, '.git'))) return; // someone is working on the buddy here
+  if (existsSync(join(folder, '.git'))) return false; // someone is working on the buddy here
   const { version, files } = installed(folder);
   const latest = await (await get(`https://api.github.com/repos/${REPO}/commits/HEAD`, { Accept: 'application/vnd.github.sha' })).text();
-  if (latest === version && Object.keys(files).every((name) => existsSync(join(folder, name)))) return;
+  if (latest === version && Object.keys(files).every((name) => existsSync(join(folder, name)))) return false;
   const work = mkdtempSync(join(tmpdir(), 't3-buddy-'));
   try {
     const fresh = join(work, 'fresh');
@@ -73,7 +79,7 @@ export async function update(folder) {
     await run('tar', ['-xzf', 'new.tgz', '-C', 'fresh', '--strip-components=1'], { cwd: work, windowsHide: true });
     // A version that fails its own tests is never installed, or T3 Code might stop opening.
     await run(process.execPath, ['test.mjs'], { cwd: fresh, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } });
-    install(fresh, folder, latest);
+    return install(fresh, folder, latest);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
