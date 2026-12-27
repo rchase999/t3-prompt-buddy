@@ -79,20 +79,32 @@ export function resultIn(out) {
 
 const codex = (input) => ask(start(CODEX), input, () => {});
 
-export function parseAnswer(text) {
+const oneLine = (text) => text.replace(/\s+/g, ' ').trim();
+
+export function parseAnswer(text, { sent = false, again = false, before = [] } = {}) {
   const { job, quiet, say, prompt, add } = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
   if (quiet || job === null) return { quiet: true };
+  // Older, locally edited personas may still return a replacement after the draft has gone.
+  if (sent && prompt != null) return { quiet: true };
   const words = prompt ?? add;
-  if (typeof say !== 'string' || typeof words !== 'string' || !words.trim()) throw new Error('not a suggestion');
+  if (typeof say !== 'string' || !say.trim() || typeof words !== 'string' || !words.trim()) throw new Error('not a suggestion');
   // One paragraph, because a line break typed into the composer could split it.
-  return { say: say.trim(), [prompt ? 'prompt' : 'add']: words.replace(/\s+/g, ' ').trim() };
+  const message = oneLine(words);
+  if (again && before.some((old) => oneLine(old).toLowerCase() === message.toLowerCase())) return { quiet: true };
+  return { say: oneLine(say), [prompt ? 'prompt' : 'add']: message };
 }
 
-export async function think({ draft, typing = false, images = 0, title = '', thread = [], before = [], poked = false }) {
-  const input = `${persona}\n${JSON.stringify({ title, thread, before, draft: draft.slice(0, 4000), typing, images, poked })}`;
+// Don't spend a model call on a nod, even when the previous message had a tempting job in it.
+const nod = /^(?:ok(?:ay)?(?: cool)?|yes(?: please| do it)?|(?:yes )?the (?:first|second|third|last) one|yep|no(?: thanks)?|sure|thanks(?: a lot)?|thank you|love it|looks good)[.!\s]*$/i;
+export const isAcknowledgement = (draft, images) => !images && nod.test(draft.trim());
+
+export async function think({ draft, typing = false, images = 0, title = '', thread = [], before = [], poked = false, sent = false, again = false }) {
+  if (isAcknowledgement(draft, images)) return { quiet: true };
+  const context = { title, thread, before, draft: draft.slice(0, 4000), typing, images, poked, sent, again };
+  const input = `${persona}\n${JSON.stringify(context)}`;
   for (const brain of [claude, codex]) {
     try {
-      return parseAnswer(await brain(input));
+      return parseAnswer(await brain(input), context);
     } catch {} // not installed, signed out or talking nonsense: try the next one
   }
   return { error: true };

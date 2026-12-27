@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { parseAnswer, resultIn } from './brain.mjs';
+import { isAcknowledgement, parseAnswer, resultIn } from './brain.mjs';
 import { install, installed } from './update.mjs';
 
 const here = import.meta.dirname;
@@ -29,14 +29,33 @@ test('stays quiet when told to, or when there is nothing to do', () => {
   for (const text of ['{"job":"add a page","quiet":true}', '{"job":null}', '{"job":null,"say":"hi","add":"Do it."}']) assert.deepEqual(parseAnswer(text), { quiet: true });
 });
 
+test('a follow-up can only add and a second idea must be new', () => {
+  const add = '{"say":"a little preview?","add":"Show me on a phone."}';
+  const rewrite = '{"say":"a little preview?","prompt":"Make a mockup."}';
+  assert.deepEqual(parseAnswer(rewrite, { sent: true }), { quiet: true });
+  assert.equal(parseAnswer(add, { sent: true }).add, 'Show me on a phone.');
+  assert.deepEqual(parseAnswer(add, { again: true, before: [' show me on   a phone.'] }), { quiet: true });
+  assert.equal(parseAnswer(add, { again: true, before: ['Test the form.'] }).add, 'Show me on a phone.');
+});
+
+test('only bare acknowledgements skip the model', () => {
+  for (const draft of ['thanks!', 'ok cool', 'yes the second one', 'no thanks']) {
+    assert.ok(isAcknowledgement(draft, 0));
+  }
+  assert.ok(!isAcknowledgement('yes please change the header', 0));
+  assert.ok(!isAcknowledgement('looks good', 1));
+});
+
 test('rejects anything that is not a suggestion, so the next brain gets a go', () => {
   for (const text of ['', 'Please log in', '{}', '{"say":"hi"}', '{"say":"hi","prompt":"  "}']) assert.throws(() => parseAnswer(text), text);
 });
 
 test('every trick is a short line and one paragraph to send', () => {
   const tricks = JSON.parse(readFileSync(join(here, 'tricks.json'), 'utf8'));
-  assert.ok(tricks.length);
-  for (const { say, prompt } of tricks) {
+  assert.equal(new Set(tricks.map(card => card.id)).size, tricks.length);
+  assert.deepEqual(new Set(tricks.map(card => card.group)), new Set(['create', 'choose', 'check', 'organize']));
+  for (const { id, say, prompt } of tricks) {
+    assert.match(id, /^[a-z]+(-[a-z]+)*$/);
     assert.ok(say.split(' ').length <= 12, say);
     assert.deepEqual(parseAnswer(JSON.stringify({ say, prompt })), { say, prompt });
     assert.ok(prompt.split(' ').length <= 60, prompt);

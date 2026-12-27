@@ -1,8 +1,8 @@
 # Prompt buddy for T3 Code
 
-A little character who lives on the edge of the T3 Code message box. He never gives advice. He offers to take the boring parts and comes up with extras an agent can do, ready to send with one click.
+Buddy lives on the edge of your T3 Code message box. Tell the agent what you want in your own words. Buddy spots the fiddly parts it could take off your hands and shows you the exact words to add. **You always decide what to send.**
 
-![The buddy turning a messy draft into a ready message](assets/demo.gif)
+![Buddy offering to test a contact form with a mistyped email address](assets/suggestion.png)
 
 ## Get him
 
@@ -26,29 +26,40 @@ He needs T3 Code, with Claude Code or Codex signed in.
 
 He keeps himself up to date from this repository. When T3 Code opens, and every 15 minutes while it is open, he checks for a new version. It goes straight into the open window, with no restart, and what you are typing stays. To get it right away, double-click Install-Buddy.cmd again. A file you have changed yourself is left alone. To get the original back, delete your version. Start him once before you change anything: the very first update replaces older files and keeps your copy with `.old` at the end of its name.
 
-## What he does
+## While you write
 
-- **Something on top:** for almost any job he offers one extra that the agent can do as well. For "add a contact page" he may offer to have it filled in and tested on a phone, for "the login button doesn't work" to find the cause and check the other buttons too. **yes please** puts it behind your message, and your own words stay as they are. The same for hints and feelings like "the top feels a bit loud": agents read between the lines, and he shows what they see.
-- **Taking over:** if the message is about doing something slowly by hand, or has a lot of small decisions in it, he offers another message instead that hands the whole thing over. **yes please** swaps it in (undo brings the old one back, attachments stay).
-- **Already sent it?** He still speaks up a few seconds later, and **yes please** puts it in the empty box as your next message. If the agent is still busy, it simply adds it to the work.
-- **While typing** he reads along with the thread in mind. Point at the bubble to read what he would add. **nah** keeps him quiet for that message.
-- **Thanks, yes, no and small questions:** he stays out of the way.
-- **Come back after 3 minutes away with an empty box:** he asks what you are stuck on. At most once every 20 minutes.
-- **Tricks:** when he has nothing to say about a message you sent, he may offer to show a trick, at most once a day. A trick is one thing agents are good at, like finding pictures, making three versions to pick from, opening threads that work at the same time or starting a new project, with a ready message that does it on your own project. **nah** keeps him quiet about them for a week, and he stops offering when all of them have been shown. Click him with an empty box to see them any time.
-- **Click him:** he helps right away.
+- **Add it** keeps your words and adds one idea. Write “the top feels a bit shouty” and Buddy might pick up on the bright red heading you just discussed and offer a calmer before-and-after preview.
+- **Use this** offers a new draft when you’re doing the hard part yourself. If you’re sifting through photos, the agent could show the closest matches in a grid with filenames. Read the card first. You can still edit or undo.
+- **Already sent it?** Buddy can offer a follow-up for the empty message box. Starting your next draft clears the old offer.
+- **Another idea** asks for a different angle. The arrow takes you back. Buddy keeps up to five choices for that draft. Click him to tuck the card away. A little star means he’s holding it for you. Click him again to bring it back.
+- **Nah** or **Escape** dismisses the suggestion. He usually leaves short replies like “thanks” alone. Click him if you want help anyway.
+- **Quick picks** work even if he can’t reach an agent. For a draft over 1,500 characters, click him for a shortcut without having him read the long text.
+
+## When the box is empty
+
+Click Buddy to browse 28 tricks. He looks at recent messages to pick a starting card. **Try it** puts that card in the box for you to edit. Browsing is free of model calls.
+
+| Pick | What you can ask for |
+| --- | --- |
+| Make it for me | A feedback form, button copy, a mockup from a sketch |
+| Help me pick | A photo shortlist, three different looks, one question at a time |
+| Take a look | A small phone test, a keyboard walkthrough, three helpers checking different things |
+| Threads & projects | A project tour, a catch-up, jobs split across threads, a note for next time |
+
+**I’m stuck** starts a sentence for you to finish. Buddy also offers help when you return after three minutes away, at most once every twenty minutes. He may offer an unseen trick after a quiet exchange, at most once a day. **Nah** on that invitation snoozes it for a week.
 
 ## Good to know
 
-- To suggest something, he sends the draft, the thread's title and its recent messages to Claude (Haiku), or to Codex if Claude is not available, using the account already signed in. That uses a little of its allowance, usually a few short checks per message, more for one that takes a lot of thinking. To answer quickly he keeps one Claude open in the background while you write (about 150 MB of memory), and closes it after 3 quiet minutes. Nothing is saved by the buddy.
+- To suggest something, he sends the draft, the thread's title and its recent messages to Claude (Haiku), or to Codex if Claude is not available, using the account already signed in. That uses a little of its allowance, usually a few short checks per message, more for one that takes a lot of thinking. To answer quickly he keeps one Claude open in the background while you write (about 150 MB of memory), and closes it after 3 quiet minutes. Asking for another idea uses another check. Buddy keeps drafts and suggestions in memory. He stores which tricks you’ve seen and when to offer the next one in T3 Code’s local storage. Tasks like running several agents can use more of your plan once you send the message.
 - While he is there, T3 Code has a debug port open on this computer only. Other programs running on the same computer could use it to control T3 Code, so do not use this on a shared computer.
 - Updates run on your computer without asking, so only use a copy from someone you trust. A copy with a `.git` folder in it does not update itself.
 
 ## Change him
 
 - `persona.md`: his personality, and when he speaks up. Plain English.
-- `tricks.json`: the tricks. `say` is his line, `prompt` is the message. Add as many as you like.
+- `tricks.json` holds the cards. Give each a unique `id`, a `group` of `create`, `choose`, `check` or `organize`, a short `say` line and a one-paragraph `prompt`.
 - `look.css`: colours, sizes and animations.
 - `assets/buddy.png`: the drawing. The wave and the eyes are cut out of this drawing, so a new one needs `.arm`, `.rest` and `.eye` in `look.css` adjusted.
-- `node --test` runs the checks. A new version that fails them is not installed.
+- `node --test` runs the checks. A new version that fails them is not installed. For the optional composer checks, run `node checks/ui.mjs` with Playwright and its Chromium browser installed. The checks use a sample composer and simulated replies.
 
 The font is [Shantell Sans](https://github.com/arrowtype/shantell-sans), under the licence in `assets/shantell-sans-license.txt`.

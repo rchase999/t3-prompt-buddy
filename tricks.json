@@ -1,66 +1,170 @@
 [
   {
-    "say": "agents have eyes! they do the scrolling, you just pick",
-    "prompt": "Look at the style and colours of my project, then find 5 free-to-use pictures on the web that fit it. Compare them yourself and throw out weak matches. Show them side by side with where each one is from. I'll pick one and you put it in."
+    "id": "picture-hunt",
+    "group": "choose",
+    "say": "i'll do the scrolling, you pick the picture",
+    "prompt": "Find five pictures online that fit my site's style. Check they're free for this use. Show them together with source links and any credit needed. Wait for my pick before putting one in."
   },
   {
-    "say": "it even knows what a sunday morning looks like",
-    "prompt": "make me a copy of my main page that feels like a slow sunday morning. you know what i mean. don't touch the original, just show me both"
+    "id": "sunday-morning",
+    "group": "create",
+    "say": "wanna see your page on a sleepy sunday morning?",
+    "prompt": "Make a little mockup of my main page that feels like a slow Sunday morning. Go with your gut. Show me both versions and leave the original alone."
   },
   {
-    "say": "bet it can guess what you never told it",
-    "prompt": "Guess what I'm really going for with this project. Don't ask me anything, just look at what I've made and said so far. Tell me the feeling I'm after, what I care about most, and one thing that probably bugs me but I never said."
+    "id": "between-the-lines",
+    "group": "choose",
+    "say": "bet there's a clue in the bit you left unsaid",
+    "prompt": "From what I've made and said here, guess the feeling I'm going for and one thing that might be bugging me. Show me the clues you picked up. Just guesses for me to react to, no edits."
   },
   {
-    "say": "a project is a folder, and agents see everything in it",
-    "prompt": "Give me a short tour of this project in plain words: what's in the folder, what each part is for, and what I can ask you for if I want other words, pictures or colours. Don't change anything."
+    "id": "project-tour",
+    "group": "organize",
+    "say": "a little map of your project, with the good bits marked",
+    "prompt": "Give me a tiny tour of this project folder. Where do the words, pictures and colours live? For each one, show me a real example and a short thing I could say to change it. Just show me around."
   },
   {
-    "say": "can't choose? it can make all of them and you point",
-    "prompt": "Make 3 clearly different looks for the main page of my project, as separate copies so the original stays as it is. Show me a screenshot of each, side by side, and tell me which one you'd pick and why in one line. I'll point at one."
+    "id": "three-looks",
+    "group": "choose",
+    "say": "one page, three outfits. fancy a peek?",
+    "prompt": "Mock up three really different looks for my main page with the same words and pictures. Show them side by side with a star on your favourite. Leave my page as it is."
   },
   {
-    "say": "half a thought is plenty, it fills in the rest",
-    "prompt": "something about my main page feels off but i can't say what. you probably see it? show me, but don't change anything yet"
+    "id": "feels-off",
+    "group": "check",
+    "say": "even “something feels off” gives us somewhere to start",
+    "prompt": "Something feels off about my main page and I can't put my finger on it. Have a look and point to the bit you'd change first. Show me why, but leave it alone for now."
   },
   {
-    "say": "a big thread can split itself into small fresh ones",
-    "prompt": "Look back at this thread and tell me which different jobs are in it. When I say yes, keep the main one here and open a new thread for each of the others, with everything it needs to know so I don't have to explain it again."
+    "id": "split-thread",
+    "group": "organize",
+    "say": "we can untangle this thread into smaller ones",
+    "prompt": "Show me the different jobs in this thread and a handoff note for each. When I say yes, keep the main one here and open a thread for each other job with its note. Wait to start the work."
   },
   {
-    "say": "fuzzy idea? it can ask you the questions",
-    "prompt": "I have an idea that isn't worked out yet. Ask me one question at a time, each with 3 answers to pick from and your favourite marked. After 5 questions at most, write the plan in a few lines and build a first version when I say go."
+    "id": "ask-me",
+    "group": "choose",
+    "say": "i can ask the questions, one tiny one at a time",
+    "prompt": "I've got half an idea. Ask me what it is, then give me one choice at a time with your favourite marked. Five questions max. Show me a tiny plan and build it locally only when I say go."
   },
   {
-    "say": "one agent can send out a whole team of helpers",
-    "prompt": "Use a few helper agents at the same time to look over my project: one for how it looks on a phone, one for spelling and unclear words, one for things that don't work. Don't change anything yet. Give me one short list, worst first, and I'll say which to fix."
+    "id": "extra-eyes",
+    "group": "check",
+    "say": "three pairs of eyes, one tiny list",
+    "prompt": "Have three helper agents check my site together. One for phone layout, one for confusing words, one for broken bits. No edits or submissions. Show me the top find from each and where to look."
   },
   {
-    "say": "threads can all work at the same time, even five",
-    "prompt": "Look at what is left to do in this project and pick up to 3 jobs that don't get in each other's way. Show me the list in plain words. When I say go, open a new thread for each one so they all work at the same time."
+    "id": "parallel-threads",
+    "group": "organize",
+    "say": "two threads can get to work while you make tea",
+    "prompt": "Pick two unfinished jobs that can run together without touching the same files. Show me both. When I say go, start each agreed job in its own thread. Keep the work local."
   },
   {
-    "say": "agents never get bored, not even renaming 300 files",
-    "prompt": "Look through my project for jobs I seem to do by hand over and over, like renaming, resizing, copying or sorting. Show me the 3 most boring ones and what you'd do about each. I'll pick one and you take it over from start to finish."
+    "id": "boring-bits",
+    "group": "create",
+    "say": "got a boring bit? dibs!",
+    "prompt": "Spot a repetitive job here, like cropping photos or sorting files. Preview what you'd do with the first three without changing anything. Wait for my go-ahead before doing the batch."
   },
   {
-    "say": "lost track? an agent can read all your threads",
-    "prompt": "Look through my other threads in this project and catch me up: what each one was about, what got finished and what is still open. One line each, unfinished ones first, with a link so I can jump back in. Don't change anything."
+    "id": "catch-up",
+    "group": "organize",
+    "say": "let's find where you left off, even across threads",
+    "prompt": "Catch me up on this project's threads. One line and a link each, with what's done and what's waiting for me. Put unfinished ones first and star today's pick. No changes."
   },
   {
-    "say": "it can check its own work before you even look",
-    "prompt": "Open a copy of my project on this computer and click through it like a first-time visitor, but nothing that sends, pays, deletes or publishes. Fix what is clearly broken, try it again to be sure, and show me before and after screenshots. Put matters of taste in a short list for me."
+    "id": "visitor-test",
+    "group": "check",
+    "say": "i can play first visitor and spot the snags",
+    "prompt": "Try my site locally like a new visitor. Don't send, pay, delete or publish. Show me any snags. Once I pick one, fix it locally, try again and show me the before and after."
   },
   {
-    "say": "a brand new idea can have a project of its own",
-    "prompt": "I want to start something new that has nothing to do with this project. Ask me in one question what it is. Then make a new project for it here in T3 Code, and open a thread in it that builds a small first version."
+    "id": "new-project",
+    "group": "organize",
+    "say": "a brand new idea gets a little home of its own",
+    "prompt": "Ask what I want to make next and suggest a name. When I agree, make a separate project in T3 Code and start a thread there to build a tiny local first version. Leave this project alone."
   },
   {
-    "say": "finished threads can be tucked away, nothing gets lost",
-    "prompt": "Go through my threads in this project and show me which ones look finished. When I say yes, move those to the Settled list, where I can always get them back, so I only see what is still going on. Don't archive or delete anything."
+    "id": "settle-threads",
+    "group": "organize",
+    "say": "tuck the finished threads away for a nap?",
+    "prompt": "Show me which threads in this project look finished and why. After I confirm the list, move just those to Settled so I can find them again. Don't archive or delete anything."
   },
   {
-    "say": "new threads forget everything, unless there's a note",
-    "prompt": "Write a note for the next agent about my project: what it is, how it should look and sound, and what is already decided. Keep it under a page and show it to me. When I say yes, add it to the file you read at the start of every thread."
+    "id": "project-note",
+    "group": "organize",
+    "say": "leave a sticky note for the next thread",
+    "prompt": "Draft a note for future threads on our goals, style and decisions. Show me where it would go. Once I approve, add it to this project's agent instructions without replacing existing guidance."
+  },
+  {
+    "id": "feedback-form",
+    "group": "create",
+    "say": "a little “what would you change?” box for your site",
+    "prompt": "Mock up a tiny feedback form for my site. You pick the spot, wording and fields. Show me the phone view and how I'd read a sample reply. Keep it local with no real submissions."
+  },
+  {
+    "id": "photo-shortlist",
+    "group": "choose",
+    "say": "let's audition the pictures you already have",
+    "prompt": "Pick three pictures from this project that suit my main page. Preview each in the same spot with the real crop. Show me your favourite first and leave my files untouched."
+  },
+  {
+    "id": "small-screen",
+    "group": "check",
+    "say": "what gets squished on a little phone?",
+    "prompt": "Preview my main page at the width of a small phone. Look for clipped words, sideways scrolling and buttons too close to tap. Show me the worst spot in a screenshot if you find one. No edits yet."
+  },
+  {
+    "id": "my-voice",
+    "group": "create",
+    "say": "i'll borrow your voice for the button words",
+    "prompt": "Find the three stiffest button labels on my site and rewrite them the way I talk here. Keep it obvious what each button does. Show me the old and new words in pairs right here so I can pick."
+  },
+  {
+    "id": "borrow-colours",
+    "group": "choose",
+    "say": "we can pick colours straight out of a favourite picture",
+    "prompt": "Pick a picture from my project that captures its mood. Pull a few colours from it and show me two ways they'd look on a real button and heading. Mark the easier one to read. Just a preview."
+  },
+  {
+    "id": "keyboard-trip",
+    "group": "check",
+    "say": "can we get around without touching the mouse?",
+    "prompt": "Try the menu in a local preview using just the keyboard. Can you see where you are, open it and get back out? Show me any snag and the smallest fix. No edits or submissions."
+  },
+  {
+    "id": "tiny-delight",
+    "group": "create",
+    "say": "can i sneak a tiny smile into the quiet bits?",
+    "prompt": "Find one quiet moment on my site, like an empty list or a finished task. Mock up a small playful detail there that feels like the rest of my site. Show me a still preview before we change anything."
+  },
+  {
+    "id": "one-thing",
+    "group": "choose",
+    "say": "too many loose ends? i'll pick just one",
+    "prompt": "If you could change just one thing to make this easier for a visitor, what would you pick? Show me the spot, what gets in the way and your smallest fix. Give me your pick only, no edits."
+  },
+  {
+    "id": "awkward-samples",
+    "group": "check",
+    "say": "let's see what happens with a reeeally long name",
+    "prompt": "Try a very long name, a missing picture and an empty description wherever they fit in a temporary preview. Show me what breaks. Use pretend examples and leave my real content alone."
+  },
+  {
+    "id": "rough-sketch",
+    "group": "create",
+    "say": "a napkin doodle can turn into a page",
+    "prompt": "Ask me for a sketch or a few words about the page I want. Make a local mockup that fits my project. Fill in the gaps and show me the phone view first. Keep the original intact."
+  },
+  {
+    "id": "odd-one-out",
+    "group": "check",
+    "say": "any buttons wearing mismatched socks?",
+    "prompt": "Line up the buttons from different pages of my site in one preview. Spot any that look or behave differently for no clear reason. Show me which page each came from and leave them in place."
+  },
+  {
+    "id": "tiny-tour",
+    "group": "create",
+    "say": "a tiny picture book for first timers",
+    "prompt": "Show me the main thing I can do here in three screenshots with friendly captions. Use a local preview with pretend details, stop before submitting anything and keep the walkthrough private."
   }
 ]
