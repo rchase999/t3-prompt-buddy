@@ -86,7 +86,7 @@ try {
   await tick(); assert.equal(await count(), 0);
   await draft('add a contact page');
   assert.equal(await count(), 1);
-  const extra = {say:'what if they mistype their email?', add:'Test a typo in the email field and make sure fixing it keeps the rest of the message intact.'};
+  const extra = {say:'one email typo better not wipe out a whole paragraph.', add:'Test a typo in the email field and make sure fixing it keeps the rest of the message intact.'};
   await reply(extra); await kind('add'); await shot('add');
   await buddy(); await tick(); await quiet(); await buddy();
   assert.equal(await get('.prompt').innerText(),extra.add); assert.equal(await count(),1);
@@ -163,24 +163,26 @@ try {
   await click('.main'); assert.match(await editor.innerText(),/Find a matching picture/);
   assert.equal(await editor.locator('[contenteditable=false]').innerText(),'photo.png');
 
-  // An ignored offer gets one little wave, without another request or a moving target.
+  // Two nudges on an ignored offer, without another request or a moving target.
   const peep = () => get('.peep').textContent();
   await page.mouse.move(1, 1);
   await tick(61000);
   await draft('add a contact page'); await reply(extra);
   const reads = await count();
   const target = await get('.main').boundingBox();
-  await tick(7900); assert.equal(await peep(), '');
-  await tick(100); assert.ok(await peep());
+  await tick(3900); assert.equal(await peep(), '');
+  await tick(100); assert.equal(await peep(), 'pssst!');
   assert.deepEqual(await get('.main').boundingBox(), target);
   assert.equal(await get('.body').evaluate(el => getComputedStyle(el).animationName), 'none');
   await shot('peep-narrow');
   await tick(2600); assert.equal(await peep(), '');
-  await tick(9000); assert.equal(await peep(), '');
+  await tick(5400); assert.equal(await peep(), 'ahem!');
+  await tick(2700); assert.equal(await peep(), '');
+  await tick(8000); assert.equal(await peep(), '');
   assert.equal(await count(), reads);
   await draft('draw a little map'); await reply(extra); await tick(8500);
   assert.equal(await peep(), ''); // still in the cooldown
-  await tick(61000); assert.equal(await peep(), ''); // no second reminder
+  await tick(61000); assert.equal(await peep(), ''); // no delayed reminders
   await page.setViewportSize({width:600,height:440});
   await page.emulateMedia({reducedMotion:'no-preference'});
   await draft('fix the email form'); await reply(extra); await tick(8100);
@@ -192,7 +194,15 @@ try {
   assert.equal(await peep(), '');
   await draft('check the footer'); await reply(extra); await get('.prompt').hover();
   await page.mouse.move(1, 1); await tick(8100); assert.equal(await peep(), '');
-  await name('nah'); await tick(61000); await quiet();
+  const passedCount = await count();
+  await name('nah'); await quiet(); assert.ok(await peep());
+  await get('.peep').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+  if (process.env.BUDDY_SHOTS) await page.screenshot({path:join(process.env.BUDDY_SHOTS,'sulk.png')});
+  await tick(1600); assert.equal(await peep(), '');
+  await tick(61000); await quiet(); assert.equal(await count(), passedCount);
+  await draft('a new gallery'); assert.equal((await last()).before.at(-1),extra.add);
+  await reply(extra); await name('nah'); await page.keyboard.press('Escape');
+  assert.equal(await peep(), '');
   assert.equal(await page.locator('#t3-buddy').count(),1);
   assert.deepEqual(errors,[]);
   console.log('Passed menu, tricks, add, reroll, history, rewrite, undo, send, stale responses, fallback, narrow layout, update, reminders.');

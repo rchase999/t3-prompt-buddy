@@ -81,6 +81,17 @@ const codex = (input) => ask(start(CODEX), input, () => {});
 
 const oneLine = (text) => text.replace(/\s+/g, ' ').trim();
 
+// Some models preface a good design opinion with a put-down about a short prompt.
+// Keep the opinion. Never change the text that will go into the composer.
+function verdict(say) {
+  const line = oneLine(say);
+  const opener = line.match(/^[^.!?]*[.!?](?:\s+|$)/)?.[0] ?? line;
+  if (/\b(?:not|isn['’]t|is not) (?:a |an )?(?:real |clear )?(?:spec(?:ification)?|brief|prompt|instruction)\b/i.test(opener)) {
+    return line.slice(opener.length) || 'here’s my pick.';
+  }
+  return line;
+}
+
 export function parseAnswer(text, { sent = false, again = false, before = [] } = {}) {
   const { job, quiet, say, prompt, add } = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
   if (quiet || job === null) return { quiet: true };
@@ -91,7 +102,7 @@ export function parseAnswer(text, { sent = false, again = false, before = [] } =
   // One paragraph, because a line break typed into the composer could split it.
   const message = oneLine(words);
   if (again && before.some((old) => oneLine(old).toLowerCase() === message.toLowerCase())) return { quiet: true };
-  return { say: oneLine(say), [prompt ? 'prompt' : 'add']: message };
+  return { say: verdict(say), [prompt ? 'prompt' : 'add']: message };
 }
 
 // Don't spend a model call on a nod, even when the previous message had a tempting job in it.

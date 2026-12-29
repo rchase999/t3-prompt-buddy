@@ -38,6 +38,14 @@ test('a follow-up can only add and a second idea must be new', () => {
   assert.equal(parseAnswer(add, { again: true, before: ['Test the form.'] }).add, 'Show me on a phone.');
 });
 
+test('critic keeps the design opinion and drops a dig at the prompt', () => {
+  const add = 'Show me a preview with more space.';
+  const say = '“prettier” is a vibe, not a spec. give the heading room.';
+  assert.deepEqual(parseAnswer(JSON.stringify({say, add})), { say: 'give the heading room.', add });
+  const critique = 'this page needs a breather. give the heading room.';
+  assert.equal(parseAnswer(JSON.stringify({say: critique, add})).say, critique);
+});
+
 test('only bare acknowledgements skip the model', () => {
   for (const draft of ['thanks!', 'ok cool', 'yes the second one', 'no thanks']) {
     assert.ok(isAcknowledgement(draft, 0));

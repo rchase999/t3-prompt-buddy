@@ -8,9 +8,11 @@ function startBuddy() {
   const AWAY = 3 * 60_000; // gone this long, there may be something to help with
   const NUDGE_GAP = 20 * 60_000;
   const LULL = 8000; // the box has been empty this long after a message: a good moment for a trick
-  const PESTER_AFTER = 8000;
-  const PESTER_GAP = 60_000;
-  const PEEPS = ['pssst!', 'ahem…', 'pick me!', 'oooh! me!'];
+  const PESTER_AFTER = 4000;
+  const PESTER_AGAIN = 8000;
+  const PESTER_GAP = 25_000;
+  const PEEPS = [['pssst!', 'ahem!'], ['objection!', 'your honour!'], ['i vote…', 'hear me out!']];
+  const RETORTS = ['hmph.', 'overruled!', 'noted.', 'i’ll allow it.'];
   const DAY = 24 * 60 * 60_000;
   const NAP = 60_000; // nothing happening for this long and he dozes off
 
@@ -54,6 +56,8 @@ function startBuddy() {
   const peep = root.querySelector('.peep');
   let lastPeep = -Infinity;
   let peeps = 0;
+  let passes = 0;
+  let sulkUntil = 0;
   let draft = '';
   let changedAt = 0;
   let asks = 0;
@@ -118,20 +122,31 @@ function startBuddy() {
   }
   listen('resize', fit);
 
-  // One last bid for attention on an untouched idea. Never move the controls.
+  // Two bids for attention on an untouched idea. Never move the controls.
   function settle() {
     if (deck) deck.remindAt = Infinity;
+    sulkUntil = 0;
+    stage.classList.remove('sulk');
     if (peep.textContent) peep.textContent = '';
   }
   function pester() {
-    if (!deck) return;
     const now = Date.now();
-    if (peep.textContent && now - lastPeep >= 2500) settle();
+    if (sulkUntil && now >= sulkUntil) settle();
+    if (!deck) return;
+    if (peep.textContent && now - lastPeep >= 2500) peep.textContent = '';
     if (now < deck.remindAt) return;
     deck.remindAt = Infinity;
-    if (now - lastPeep < PESTER_GAP || !document.hasFocus() || stage.matches(':hover, :focus-within')) return;
+    if (!document.hasFocus() || stage.matches(':hover, :focus-within')) return;
+    if (!deck.encore) {
+      if (now - lastPeep < PESTER_GAP) return;
+      const [first, second] = PEEPS[peeps++ % PEEPS.length];
+      peep.textContent = first;
+      deck.encore = second;
+      deck.remindAt = now + PESTER_AGAIN;
+    } else {
+      peep.textContent = deck.encore;
+    }
     lastPeep = now;
-    peep.textContent = PEEPS[peeps++ % PEEPS.length];
   }
   stage.addEventListener('pointerenter', settle);
   stage.addEventListener('focusin', settle);
@@ -172,6 +187,7 @@ function startBuddy() {
   }
 
   function talk(say, prompt = '', buttons = [], kind = 'note', label = '') {
+    if (sulkUntil) settle();
     clearTimeout(quietTimer);
     if (!buttons.length) quietTimer = setTimeout(quiet, 3800);
     const line = (className, text) => Object.assign(document.createElement('p'), { className, textContent: text });
@@ -294,9 +310,19 @@ function startBuddy() {
 
   function dismiss() {
     if (draft) hushed.set(place, [draft]);
+    if (deck) before = [...before, deck.cards[deck.index].text].slice(-4);
     pending = deck = sent = null;
     quiet();
     findEditor()?.focus();
+  }
+
+  function pass() {
+    dismiss();
+    // A little theatrical exit. No new offer, and Escape skips it altogether.
+    sulkUntil = Date.now() + 1500;
+    box.classList.remove('happy');
+    stage.classList.add('sulk');
+    peep.textContent = RETORTS[passes++ % RETORTS.length];
   }
 
   function take(text, put = write) {
@@ -322,7 +348,7 @@ function startBuddy() {
       [kind === 'add' ? 'add it' : 'use this', () => take(text, replace ? write : append), 'main'],
       ...(index ? [['←', () => { pending = null; showCard(index - 1); }, 'back']] : []),
       [more ? 'next' : 'another idea', () => more ? showCard(index + 1) : ask(true, false, after, true), 'next'],
-      ['nah', dismiss, 'dismiss'],
+      ['nah', pass, 'dismiss'],
     ], kind, title);
     buddy.title = 'Tuck this idea away';
     buddy.setAttribute('aria-label', buddy.title);
@@ -587,7 +613,7 @@ function startBuddy() {
       helloIn = 0;
       follow();
       if (deck) asked = '';
-      if (deck || bubble.childElementCount) quiet();
+      if (sulkUntil || deck || bubble.childElementCount) quiet();
       deck = null;
       if (pending && pending.text !== text) {
         // Let an in-flight read finish before spending another one, unless they've stopped.
@@ -602,7 +628,7 @@ function startBuddy() {
   listen('keydown', event => {
     const inComposer = event.target.closest?.('.composer-tiptap');
     if (inComposer && event.key === 'Enter' && !event.shiftKey && !event.isComposing && notice()) sendIntent = Date.now();
-    if ((inComposer || root.activeElement) && event.key === 'Escape' && (bubble.childElementCount || pending) && !event.isComposing && notice()) {
+    if ((inComposer || root.activeElement) && event.key === 'Escape' && (bubble.childElementCount || pending || sulkUntil) && !event.isComposing && notice()) {
       if (root.activeElement) event.stopPropagation();
       dismiss();
     }

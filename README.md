@@ -32,8 +32,9 @@ He keeps himself up to date from this repository. When T3 Code opens, and every 
 - **Use this** offers a new draft when you’re doing the hard part yourself. If you’re sifting through photos, the agent could show the closest matches in a grid with filenames. Read the card first. You can still edit or undo.
 - **Already sent it?** Buddy can offer a follow-up for the empty message box. Starting your next draft clears the old offer.
 - **Another idea** asks for a different angle. The arrow takes you back. Buddy keeps up to five choices for that draft. Click him to tuck the card away. A little star means he’s holding it for you. Click him again to bring it back.
-- **“pssst!”** Leave a suggestion untouched for eight seconds and he’ll hop twice and wave for your attention. He does this once per idea, at most once a minute. No sound or extra model call.
-- **Nah** or **Escape** dismisses the suggestion. He usually leaves short replies like “thanks” alone. Click him if you want help anyway.
+- **Tiny critic.** His first line tells you what he’d challenge and why. If a popup would interrupt every visitor, he might vote for a quiet feedback link instead. The words below are the proposed fix.
+- **“pssst!”** Ignore a suggestion for four seconds and he waves. Eight seconds later he makes one last fuss. Hover over the card to stop him. He waits at least 25 seconds after a wave before starting another round. No sound or extra model calls.
+- **Nah** gives him a moment to sulk, then he drops it. He remembers recent suggestions you passed on in this thread so he can try another angle next time. **Escape** skips the drama. He usually leaves short replies like “thanks” alone.
 - **Quick picks** work even if he can’t reach an agent. For a draft over 1,500 characters, click him for a shortcut without having him read the long text.
 
 ## When the box is empty
