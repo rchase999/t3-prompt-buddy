@@ -8,6 +8,9 @@ function startBuddy() {
   const AWAY = 3 * 60_000; // gone this long, there may be something to help with
   const NUDGE_GAP = 20 * 60_000;
   const LULL = 8000; // the box has been empty this long after a message: a good moment for a trick
+  const PESTER_AFTER = 8000;
+  const PESTER_GAP = 60_000;
+  const PEEPS = ['pssst!', 'ahem…', 'pick me!', 'oooh! me!'];
   const DAY = 24 * 60 * 60_000;
   const NAP = 60_000; // nothing happening for this long and he dozes off
 
@@ -23,6 +26,7 @@ function startBuddy() {
     <style>${LOOK}</style>
     <div class="stage">
       <div class="bubble" role="status" aria-atomic="true"></div>
+      <span class="peep" aria-hidden="true"></span>
       <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="box">
         <button class="buddy" aria-label="Ask your buddy to help with this message">
@@ -47,6 +51,9 @@ function startBuddy() {
   document.body.append(host);
 
   const buddy = root.querySelector('.buddy');
+  const peep = root.querySelector('.peep');
+  let lastPeep = -Infinity;
+  let peeps = 0;
   let draft = '';
   let changedAt = 0;
   let asks = 0;
@@ -111,7 +118,26 @@ function startBuddy() {
   }
   listen('resize', fit);
 
+  // One last bid for attention on an untouched idea. Never move the controls.
+  function settle() {
+    if (deck) deck.remindAt = Infinity;
+    if (peep.textContent) peep.textContent = '';
+  }
+  function pester() {
+    if (!deck) return;
+    const now = Date.now();
+    if (peep.textContent && now - lastPeep >= 2500) settle();
+    if (now < deck.remindAt) return;
+    deck.remindAt = Infinity;
+    if (now - lastPeep < PESTER_GAP || !document.hasFocus() || stage.matches(':hover, :focus-within')) return;
+    lastPeep = now;
+    peep.textContent = PEEPS[peeps++ % PEEPS.length];
+  }
+  stage.addEventListener('pointerenter', settle);
+  stage.addEventListener('focusin', settle);
+
   function quiet() {
+    settle();
     clearTimeout(quietTimer);
     stage.classList.remove('think', 'talk', 'saved');
     buddy.setAttribute('aria-label', 'Ask your buddy to help with this message');
@@ -241,6 +267,7 @@ function startBuddy() {
   }
 
   function ask(poked, typing = false, after = false, again = false) {
+    settle();
     const text = after ? sent.text : draft;
     const images = after ? sent.images : countImages();
     asks++;
@@ -273,6 +300,7 @@ function startBuddy() {
   }
 
   function take(text, put = write) {
+    settle();
     const old = draft;
     pending = deck = sent = null;
     early = false;
@@ -312,7 +340,7 @@ function startBuddy() {
     if (after && (!sent || draft)) return;
     const text = after ? add : prompt || add;
     if (text) {
-      if (!again) deck = { cards: [], after };
+      if (!again) deck = { cards: [], after, remindAt: poked ? Infinity : Date.now() + PESTER_AFTER };
       deck.cards.push({ say, text, replace: !!prompt });
       if (deck.cards.length > 5) deck.cards.shift();
       showCard(deck.cards.length - 1);
@@ -454,7 +482,7 @@ function startBuddy() {
     if (!sent.confirmed && matches) {
       sent.confirmed = row.dataset.messageId;
       if (sent.card) {
-        deck = { cards: [sent.card], after: true };
+        deck = { cards: [sent.card], after: true, remindAt: Infinity };
         return showCard(0);
       }
       if (sent.needsRead) return ask(false, false, true);
@@ -488,7 +516,7 @@ function startBuddy() {
     ask(true);
   };
 
-  listen('blur', () => { awaySince = Date.now(); });
+  listen('blur', () => { settle(); awaySince = Date.now(); });
   listen('focus', () => {
     const now = Date.now();
     if (now - awaySince > AWAY && now - nudgedAt > NUDGE_GAP && notice() && !draft && !sent && !pending && !bubble.childElementCount) nudge();
@@ -588,6 +616,7 @@ function startBuddy() {
     if (!notice() || Date.now() < settledAt) return;
     if (++ticks % 10 === 0) remember();
     if (bubble.childElementCount) fit();
+    pester();
     box.classList.toggle('asleep', Date.now() - awakeAt > NAP && !pending && !bubble.childElementCount);
     if (!draft) {
       if (sent) afterSending();

@@ -162,9 +162,40 @@ try {
   await tick(); await tick(); await reply({say:'can i pick?',prompt:'Find a matching picture.'});
   await click('.main'); assert.match(await editor.innerText(),/Find a matching picture/);
   assert.equal(await editor.locator('[contenteditable=false]').innerText(),'photo.png');
+
+  // An ignored offer gets one little wave, without another request or a moving target.
+  const peep = () => get('.peep').textContent();
+  await page.mouse.move(1, 1);
+  await tick(61000);
+  await draft('add a contact page'); await reply(extra);
+  const reads = await count();
+  const target = await get('.main').boundingBox();
+  await tick(7900); assert.equal(await peep(), '');
+  await tick(100); assert.ok(await peep());
+  assert.deepEqual(await get('.main').boundingBox(), target);
+  assert.equal(await get('.body').evaluate(el => getComputedStyle(el).animationName), 'none');
+  await shot('peep-narrow');
+  await tick(2600); assert.equal(await peep(), '');
+  await tick(9000); assert.equal(await peep(), '');
+  assert.equal(await count(), reads);
+  await draft('draw a little map'); await reply(extra); await tick(8500);
+  assert.equal(await peep(), ''); // still in the cooldown
+  await tick(61000); assert.equal(await peep(), ''); // no second reminder
+  await page.setViewportSize({width:600,height:440});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await draft('fix the email form'); await reply(extra); await tick(8100);
+  assert.ok(await peep());
+  assert.match(await get('.body').evaluate(el => getComputedStyle(el).animationName), /hop/);
+  await get('.peep').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+  await shot('peep');
+  await page.keyboard.press('Escape'); await tick(61000); await quiet();
+  assert.equal(await peep(), '');
+  await draft('check the footer'); await reply(extra); await get('.prompt').hover();
+  await page.mouse.move(1, 1); await tick(8100); assert.equal(await peep(), '');
+  await name('nah'); await tick(61000); await quiet();
   assert.equal(await page.locator('#t3-buddy').count(),1);
   assert.deepEqual(errors,[]);
-  console.log('Passed menu, tricks, add, reroll, history, rewrite, undo, send, stale responses, fallback, narrow layout, update.');
+  console.log('Passed menu, tricks, add, reroll, history, rewrite, undo, send, stale responses, fallback, narrow layout, update, reminders.');
 } finally {
   await browser.close();
 }

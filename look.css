@@ -146,6 +146,19 @@ p { margin: 0; }
 .box:not(.asleep) .buddy:hover .arm { animation: wave .32s ease-in-out 4 alternate; }
 .talk .arm { animation: wave .42s ease-in-out 6 alternate; }
 
+/* A tiny aside above his head. On a narrow window the card already lives there. */
+.peep {
+  position: absolute; right: 5px; bottom: 109px; padding: 3px 9px 4px;
+  white-space: nowrap; font-size: 14px; font-weight: 700; rotate: -6deg;
+  background: #ffdb8e; border: 1.5px solid var(--line); border-radius: 14px 14px 14px 4px;
+  box-shadow: 0 2px 0 #985f40; animation: pop .24s cubic-bezier(.25, 1.7, .5, 1);
+}
+.peep:empty { display: none; }
+.stacked .peep { right: 98px; bottom: 36px; border-radius: 14px 14px 4px; }
+.peep:not(:empty) ~ .box .body { animation: hop .37s ease-out 2, breathe 3.2s ease-in-out .74s infinite; }
+.peep:not(:empty) ~ .box .arm { animation: flail .19s ease-in-out 8 alternate; }
+@keyframes flail { from { rotate: -7deg; } to { rotate: 14deg; } }
+
 /* The drawn eyes, cut out so they can look around. The lids go on top. */
 .eye { position: absolute; top: 31.6%; width: 11.6%; height: 13%; border-radius: 50%; overflow: hidden; background: var(--skin); }
 .eye img { position: absolute; width: 84px; height: 94.5px; translate: var(--x, 0) var(--y, 0); transition: translate .18s ease-out; }
