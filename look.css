@@ -42,6 +42,15 @@ p { margin: 0; }
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 17'%3E%3Cpath d='M6 2 Q6.5 8 12 9 Q6.5 10 6 16 Q5 10 1 9 Q5.5 7 6 2Z M14 1 Q14.4 4 17 4.5 Q14.5 5 14 8 Q13 5 11 4.5 Q13.5 4 14 1Z' fill='%23ffc966' stroke='%23935128' stroke-linejoin='round' stroke-width='1.15'/%3E%3C/svg%3E");
 }
 .eyebrow::after { content: ""; flex: 1; border-top: 1px dashed #dbad83; margin: 2px 2px 0; }
+/* His one appeal. Keep the action buttons in their familiar corners. */
+[data-kind="objection"] .eyebrow { color: #9c3620; }
+[data-kind="objection"] .eyebrow::before {
+  content: "!"; text-align: center; background: #ad452c; color: #fff9eb; border-radius: 50%;
+  font: 700 14px/17px "T3 Buddy", system-ui; rotate: -12deg;
+}
+[data-kind="objection"] .say { animation: appear .22s ease-out; }
+.talk [data-kind="objection"] ~ .box .body { animation: huff .65s ease-out, breathe 3.2s ease-in-out .65s infinite; }
+.talk [data-kind="objection"] ~ .box .arm { animation: flail .17s ease-in-out 4 alternate; }
 .prompt {
   padding: 8px 11px; border: 1px solid #e8c8a5; border-radius: 7px 14px 14px;
   background: #fffdf8; color: #543a2d; font: 400 14px/1.45 ui-sans-serif, system-ui, sans-serif;

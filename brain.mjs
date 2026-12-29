@@ -93,7 +93,7 @@ function verdict(say) {
 }
 
 export function parseAnswer(text, { sent = false, again = false, before = [] } = {}) {
-  const { job, quiet, say, prompt, add } = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+  const { job, quiet, say, prompt, add, counter } = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
   if (quiet || job === null) return { quiet: true };
   // Older, locally edited personas may still return a replacement after the draft has gone.
   if (sent && prompt != null) return { quiet: true };
@@ -102,7 +102,13 @@ export function parseAnswer(text, { sent = false, again = false, before = [] } =
   // One paragraph, because a line break typed into the composer could split it.
   const message = oneLine(words);
   if (again && before.some((old) => oneLine(old).toLowerCase() === message.toLowerCase())) return { quiet: true };
-  return { say: verdict(say), [prompt ? 'prompt' : 'add']: message };
+  const card = { say: verdict(say), [prompt ? 'prompt' : 'add']: message };
+  // Older or hand-edited personas can still give a usable suggestion without a comeback.
+  if (typeof counter === 'string' && counter.trim() && counter.length <= 240) {
+    const reply = verdict(counter);
+    if (![card.say, message].some(line => line.toLowerCase() === reply.toLowerCase())) card.counter = reply;
+  }
+  return card;
 }
 
 // Don't spend a model call on a nod, even when the previous message had a tempting job in it.

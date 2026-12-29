@@ -38,6 +38,15 @@ test('a follow-up can only add and a second idea must be new', () => {
   assert.equal(parseAnswer(add, { again: true, before: ['Test the form.'] }).add, 'Show me on a phone.');
 });
 
+test('a comeback belongs to the card, never the message to insert', () => {
+  const card = { say: 'i vote for a shortlist.', prompt: 'Pick the best five photos.' };
+  const parse = counter => parseAnswer(JSON.stringify({ ...card, counter }));
+  assert.deepEqual(parse('  you still\nchoose! '), { ...card, counter: 'you still choose!' });
+  for (const invalid of [null, '', 12, card.say, card.prompt, 'x'.repeat(241)]) {
+    assert.deepEqual(parse(invalid), card);
+  }
+});
+
 test('critic keeps the design opinion and drops a dig at the prompt', () => {
   const add = 'Show me a preview with more space.';
   const say = '“prettier” is a vibe, not a spec. give the heading room.';

@@ -316,6 +316,24 @@ function startBuddy() {
     findEditor()?.focus();
   }
 
+  // A custom persona may not have written a second line. Keep the argument local.
+  function comeback({ counter, text, replace }) {
+    if (counter) return counter;
+    if (/\b(photos?|pictures?|images?)\b/i.test(text)) return 'but seeing the pictures together makes the odd one out so much easier to spot.';
+    if (/\b(test|check|reproduce)\b/i.test(text)) return 'but if it breaks, wouldn’t you rather the agent find it before a visitor does?';
+    if (/\b(preview|mockup|screenshot)\b/i.test(text)) return 'hang on. it’s much easier to point at the bit you dislike once you can see it.';
+    return replace ? 'but you can hand over the fiddly part and still have the last word.'
+      : 'hear me out. this way the agent can tackle that bit while it’s already working on the job.';
+  }
+
+  function objectOnce() {
+    pending = null; // an alternative still on its way mustn't replace the idea being defended
+    settle();
+    if (draft) hushed.set(place, [draft]);
+    deck.arguing = true;
+    showCard(deck.index);
+  }
+
   function pass() {
     dismiss();
     // A little theatrical exit. No new offer, and Escape skips it altogether.
@@ -338,23 +356,28 @@ function startBuddy() {
 
   // Show the exact words first. Changing the draft always retires the card and its actions.
   function showCard(index, note) {
-    const { cards, after } = deck;
+    const { cards, after, arguing } = deck;
     deck.index = index;
     const { say, text, replace } = cards[index];
     const kind = after ? 'follow' : replace ? 'rewrite' : 'add';
     const title = after ? 'your next message' : replace ? 'instead of your draft' : 'add to your words';
     const more = index + 1 < cards.length;
-    talk(note || say, text, [
-      [kind === 'add' ? 'add it' : 'use this', () => take(text, replace ? write : append), 'main'],
-      ...(index ? [['←', () => { pending = null; showCard(index - 1); }, 'back']] : []),
-      [more ? 'next' : 'another idea', () => more ? showCard(index + 1) : ask(true, false, after, true), 'next'],
-      ['nah', pass, 'dismiss'],
-    ], kind, title);
+    const accept = [kind === 'add' ? 'add it' : 'use this', () => take(text, replace ? write : append), 'main'];
+    if (arguing) {
+      talk(comeback(cards[index]), text, [accept, ['still nah', pass, 'dismiss']], 'objection', 'objection! · ' + title);
+    } else {
+      talk(note || say, text, [
+        accept,
+        ...(index ? [['←', () => { pending = null; showCard(index - 1); }, 'back']] : []),
+        [more ? 'next' : 'another idea', () => more ? showCard(index + 1) : ask(true, false, after, true), 'next'],
+        ['nah', objectOnce, 'dismiss'],
+      ], kind, title);
+    }
     buddy.title = 'Tuck this idea away';
     buddy.setAttribute('aria-label', buddy.title);
   }
 
-  globalThis.buddyAnswer = ({ id, say, prompt, add, error }) => {
+  globalThis.buddyAnswer = ({ id, say, prompt, add, counter, error }) => {
     if (!host.isConnected || !notice() || pending?.id !== id) return;
     if (pending.stale) {
       pending = null;
@@ -367,7 +390,7 @@ function startBuddy() {
     const text = after ? add : prompt || add;
     if (text) {
       if (!again) deck = { cards: [], after, remindAt: poked ? Infinity : Date.now() + PESTER_AFTER };
-      deck.cards.push({ say, text, replace: !!prompt });
+      deck.cards.push({ say, text, counter, replace: !!prompt });
       if (deck.cards.length > 5) deck.cards.shift();
       showCard(deck.cards.length - 1);
     } else if (again) {

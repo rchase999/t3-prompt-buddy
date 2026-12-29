@@ -86,7 +86,7 @@ try {
   await tick(); assert.equal(await count(), 0);
   await draft('add a contact page');
   assert.equal(await count(), 1);
-  const extra = {say:'one email typo better not wipe out a whole paragraph.', add:'Test a typo in the email field and make sure fixing it keeps the rest of the message intact.'};
+  const extra = {say:'one email typo better not wipe out a whole paragraph.', add:'Test a typo in the email field and make sure fixing it keeps the rest of the message intact.', counter:'hear me out. would you type that whole message twice? i’d close the tab.'};
   await reply(extra); await kind('add'); await shot('add');
   await buddy(); await tick(); await quiet(); await buddy();
   assert.equal(await get('.prompt').innerText(),extra.add); assert.equal(await count(),1);
@@ -100,9 +100,13 @@ try {
   await page.keyboard.press('Control+z'); await tick();
   assert.equal(await editor.innerText(), 'add a contact page');
   await draft('I’m looking through 180 photos to find a match');
-  await reply({say:'i’ll sift, you pick?',prompt:'Compare my 180 photos with this one. Show me the five closest matches in a little grid with filenames.'});
+  const photos = {say:'i’ll sift, you pick?', prompt:'Compare my 180 photos with this one. Show me the five closest matches in a little grid with filenames.', counter:'nah? you still get to pick the winner, you just skip the scroll.'};
+  await reply(photos);
   await kind('rewrite'); await shot('rewrite');
-  await click('.main'); assert.match(await editor.innerText(),/^Compare/);
+  await name('nah'); await kind('objection'); await shot('objection');
+  assert.equal(await get('.say').innerText(), photos.counter);
+  assert.match(await editor.innerText(),/^I’m/);
+  await click('.main'); assert.equal(await editor.innerText(),photos.prompt);
   await page.keyboard.press('Control+z'); await tick(); assert.match(await editor.innerText(),/^I’m/);
   const oldCount = await count(); await tick(); assert.equal(await count(),oldCount);
 
@@ -113,11 +117,14 @@ try {
   await tick();
   await reply({say:'a tap outside it, too?',add:'Check that tapping outside the mobile menu closes it.'});
   await kind('follow'); await click('.next'); assert.equal((await last()).sent,true);
-  await reply({error:true}); await click('.main');
+  await reply({error:true}); await name('nah'); await kind('objection');
+  assert.match(await get('.say').innerText(), /agent find it/);
+  await click('.main');
   assert.match(await editor.innerText(),/^Check/); await send(); await tick();
   await quiet();
   await draft('please make a gallery'); await reply(extra); await name('nah');
   const dismissed = await count(); await send(); await tick(); assert.equal(await count(),dismissed);
+  await quiet();
   await draft('please change the footer'); await reply(extra); await send(); await kind('follow');
   await editor.fill('new words'); await tick(); await quiet();
   await tick(); const stale = await last(); await editor.fill('newer words');
@@ -125,7 +132,9 @@ try {
   await reply({error:true}); await name('show me'); await name('pick for me'); await click('.main');
   assert.match(await editor.innerText(),/^newer words. Pick/);
   await draft('add a footer'); await reply(extra); await click('.next');
-  await name('nah'); await reply(extra); await quiet();
+  await name('nah'); await reply({say:'late', add:'Too late.'}); await kind('objection');
+  assert.equal(await get('.say').innerText(),extra.counter);
+  await name('still nah'); await quiet();
   await draft('do this for me'); await reply(extra);
   await editor.fill('new draft after response'); await get('.main').evaluate(el => el.click());
   assert.equal(await editor.innerText(),'new draft after response');
@@ -180,6 +189,11 @@ try {
   await tick(2700); assert.equal(await peep(), '');
   await tick(8000); assert.equal(await peep(), '');
   assert.equal(await count(), reads);
+  await name('nah'); await shot('objection-narrow');
+  await buddy(); await quiet(); await buddy(); await kind('objection');
+  await name('add it'); assert.equal(await editor.innerText(), 'add a contact page. '+extra.add);
+  assert.equal(await count(), reads);
+  await page.mouse.move(1, 1);
   await draft('draw a little map'); await reply(extra); await tick(8500);
   assert.equal(await peep(), ''); // still in the cooldown
   await tick(61000); assert.equal(await peep(), ''); // no delayed reminders
@@ -195,17 +209,21 @@ try {
   await draft('check the footer'); await reply(extra); await get('.prompt').hover();
   await page.mouse.move(1, 1); await tick(8100); assert.equal(await peep(), '');
   const passedCount = await count();
-  await name('nah'); await quiet(); assert.ok(await peep());
+  await name('nah'); await kind('objection');
+  assert.equal(await get('.say').innerText(),extra.counter);
+  assert.equal(await get('.prompt').innerText(),extra.add);
+  await tick(14000); assert.equal(await peep(), '');
+  await name('still nah'); await quiet(); assert.ok(await peep());
   await get('.peep').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
   if (process.env.BUDDY_SHOTS) await page.screenshot({path:join(process.env.BUDDY_SHOTS,'sulk.png')});
   await tick(1600); assert.equal(await peep(), '');
   await tick(61000); await quiet(); assert.equal(await count(), passedCount);
   await draft('a new gallery'); assert.equal((await last()).before.at(-1),extra.add);
-  await reply(extra); await name('nah'); await page.keyboard.press('Escape');
+  await reply(extra); await name('nah'); await page.keyboard.press('Escape'); await quiet();
   assert.equal(await peep(), '');
   assert.equal(await page.locator('#t3-buddy').count(),1);
   assert.deepEqual(errors,[]);
-  console.log('Passed menu, tricks, add, reroll, history, rewrite, undo, send, stale responses, fallback, narrow layout, update, reminders.');
+  console.log('Passed menu, tricks, add, reroll, history, rewrite, undo, send, stale responses, fallback, narrow layout, update, reminders, objections.');
 } finally {
   await browser.close();
 }
